@@ -31,7 +31,8 @@ SOFTWARE.
 Additional provider marks: `comfy.svg`, `assemblyai.svg`, `runpod.svg`, `qoder.svg`, and `qoder.png`. These identify compatible services; names and logos remain the property of their owners and do not imply endorsement. `comfy.svg` and `assemblyai.svg` draw the Lobe Icons shapes listed below; `runpod.svg` is the mark from RunPod's own logo. The Qoder symbol was derived from its official wordmark.
 
 
-Pulse bundles provider marks derived from [Lobe Icons](https://github.com/lobehub/lobe-icons):
+## Lobe Icons
+
 Pulse bundles provider marks taken from [Lobe Icons](https://github.com/lobehub/lobe-icons)
 (each draws the same shape as the file of the same name in `@lobehub/icons-static-svg`
 1.95.1, or the version noted beside it; path data is re-spaced so macOS's SVG
@@ -129,6 +130,8 @@ SOFTWARE.
 
 Pulse also links against [Sparkle](https://sparkle-project.org), which handles
 updates and is distributed under the MIT License.
+
+## Other marks
 
 `commandcode.svg`, `newapi.svg`, `sub2api.svg`, `v2ex.svg`, `opendesign.svg`,
 `dimagent.svg`, `helmcode.svg` and `extension.svg` in `Sources/Pulse/Resources`
