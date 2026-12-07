@@ -63,6 +63,7 @@ struct PanelPointerWatcher: NSViewRepresentable {
                 MainActor.assumeIsolated { self?.sample() }
             }
             // Keep sampling while menus or other modal run loops are up.
+            timer.tolerance = Self.interval / 5
             RunLoop.main.add(timer, forMode: .common)
             self.timer = timer
         }

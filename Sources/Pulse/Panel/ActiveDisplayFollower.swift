@@ -36,6 +36,7 @@ final class ActiveDisplayFollower {
         }
         // Keep sampling while a menu or another modal run loop is up: crossing
         // to the other display with the menu bar's menu open is still crossing.
+        timer.tolerance = Self.interval / 5
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }

@@ -65,9 +65,6 @@ struct UsageRingView: View {
     /// for it. Nil draws the provider's bundled mark.
     var account: AccountKey?
 
-    @State private var spinning = false
-    @State private var refreshSpinning = false
-
     @Environment(\.usageWarningThreshold) private var warningThreshold
 
 
@@ -200,7 +197,8 @@ struct UsageRingView: View {
                 // reading away and put it back with a jump.
                 .opacity(isRefreshing && animatesActivity ? 0.3 : 1)
 
-            if isRefreshing && animatesActivity { refreshMark }
+            // Neither mark is drawn on a collapsed rail, where nobody can see it turn.
+            if isRefreshing && animatesActivity && isLive { refreshMark }
 
             // Dimmed while there is no reading, so the rail shows at a
             // glance which providers it actually has data for. An opacity
@@ -211,26 +209,16 @@ struct UsageRingView: View {
 
             // **Not with the robot.** It shows the CLI working itself, and
             // the same fact is not drawn twice on one ring.
-            if isBusy && animatesActivity && robot == nil {
-                Circle()
-                    .trim(from: 0, to: Self.busySweep)
-                    .stroke(
-                        Color.primary,
-                        style: StrokeStyle(lineWidth: max(primaryLineWidth * 0.5, 1.5), lineCap: .round)
-                    )
-                    .frame(width: busyDiameter, height: busyDiameter)
-                    .rotationEffect(.degrees(spinning ? 360 : 0))
-                    // Core Animation drives this, not a per-frame timeline: Pulse is an
-                    // `.accessory` app behind a panel that never becomes key, so a schedule tied to
-                    // the app's own frames is a poor bet. The reset on the way out matters: without
-                    // it a second appearance sets an already-true value and creates no animation.
-                    .animation(
-                        .linear(duration: Self.busyPeriod).repeatForever(autoreverses: false),
-                        value: spinning
-                    )
-                    .onAppear { spinning = true }
-                    .onDisappear { spinning = false }
-                    .transition(.opacity)
+            if isBusy && animatesActivity && isLive && robot == nil {
+                SpinningArc(
+                    sweep: Self.busySweep,
+                    lineWidth: max(primaryLineWidth * 0.5, 1.5),
+                    color: .primary,
+                    period: Self.busyPeriod
+                )
+                .frame(width: busyDiameter, height: busyDiameter)
+                .allowsHitTesting(false)
+                .transition(.opacity)
             }
         }
         .frame(width: diameter, height: diameter)
@@ -308,23 +296,15 @@ struct UsageRingView: View {
     /// number: at 0% there is no arc to see, and at 95% a rotated arc looks still.
     /// Not white, which the CLI-activity mark has.
     private var refreshMark: some View {
-        Circle()
-            .trim(from: 0, to: Self.refreshSweep)
-            .stroke(
-                arcColour,
-                style: StrokeStyle(lineWidth: primaryLineWidth, lineCap: .round)
-            )
-            .frame(width: primaryDiameter, height: primaryDiameter)
-            .rotationEffect(.degrees(-90 + (refreshSpinning ? 360 : 0)))
-            // Core Animation drives it, with the same reset on the way out as the
-            // activity mark.
-            .animation(
-                .linear(duration: Self.refreshPeriod).repeatForever(autoreverses: false),
-                value: refreshSpinning
-            )
-            .onAppear { refreshSpinning = true }
-            .onDisappear { refreshSpinning = false }
-            .transition(.opacity)
+        SpinningArc(
+            sweep: Self.refreshSweep,
+            lineWidth: primaryLineWidth,
+            color: arcColour,
+            period: Self.refreshPeriod
+        )
+        .frame(width: primaryDiameter, height: primaryDiameter)
+        .allowsHitTesting(false)
+        .transition(.opacity)
     }
 
     private var usageArc: some View {

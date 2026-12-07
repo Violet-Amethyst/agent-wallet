@@ -943,6 +943,7 @@ final class AgentActivityMonitor {
         let timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { _ = self?.sample() }
         }
+        timer.tolerance = Self.interval / 5
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         sample()

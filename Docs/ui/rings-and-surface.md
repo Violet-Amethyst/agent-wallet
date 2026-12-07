@@ -72,7 +72,7 @@ The rail's `railTop` / `railLeading` offsets track the pointer, so they sit **ou
 
 ## Activity mark
 
-White arc on the band between the icon disc and the usage stroke — **or just outside the disc while the second ring is on**. Core Animation, not `TimelineView`. Reset `spinning` on disappear. **Not drawn on a ring with the robot**, which shows the CLI working itself: one fact, drawn once. [../refresh-and-data.md](../refresh-and-data.md)
+White arc on the band between the icon disc and the usage stroke — **or just outside the disc while the second ring is on**. A `CAShapeLayer` turned by a `CABasicAnimation` (`SpinningArc`), not `TimelineView` and not a SwiftUI `repeatForever`: SwiftUI re-evaluates the view on every display frame for that, and one spinning ring held the resident app at about 6% CPU (a 4s bench: 4.1% against 0.1% for the layer). Neither this arc nor the refresh mark is drawn on a collapsed rail (`isLive` false). **Not drawn on a ring with the robot**, which shows the CLI working itself: one fact, drawn once. [../refresh-and-data.md](../refresh-and-data.md)
 
 **`AppSettings.animatesRingActivity`** (on by default) is the one switch over this arc and the refresh mark drawn over the usage arc during a fetch. `UsageRingView.isBusy` / `isRefreshing` track the facts either way; off only withholds the cue — no travelling arc, no refresh sweep, no dimming of the usage arc while it fetches. [settings.md](settings.md)
 
