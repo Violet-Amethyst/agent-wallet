@@ -397,8 +397,27 @@ enum DockLayout {
         edge: PanelEdge,
         docked: Bool
     ) -> CGPoint? {
+        singleColumnDivider(
+            after: quotaCount,
+            quotaCount: quotaCount,
+            moneyCount: moneyCount,
+            edge: edge,
+            docked: docked
+        )
+    }
+
+    /// A hairline in the gap after `index` rings, in single-column order.
+    /// Nil in dual-column mode, and nil when the gap is an end of the rail.
+    static func singleColumnDivider(
+        after index: Int,
+        quotaCount: Int,
+        moneyCount: Int,
+        edge: PanelEdge,
+        docked: Bool
+    ) -> CGPoint? {
+        let total = quotaCount + moneyCount
         guard !isDualTrack(quotaCount: quotaCount, moneyCount: moneyCount),
-              quotaCount > 0, moneyCount > 0
+              index > 0, index < total
         else { return nil }
 
         let firstAlong = firstRingAlong(docked: docked, on: edge.axis)
@@ -412,8 +431,8 @@ enum DockLayout {
             itemLength(on: edge.axis, docked: docked) / 2
         }
 
-        // Exact midpoint of the gap between item (quotaCount - 1) and item (quotaCount).
-        let boundaryAlong = firstAlong - intoItem + CGFloat(quotaCount) * step - itemGap / 2
+        // Exact midpoint of the gap between item (index - 1) and item (index).
+        let boundaryAlong = firstAlong - intoItem + CGFloat(index) * step - itemGap / 2
         let midAcross = thickness(on: edge.axis, docked: docked) / 2
         return edge.isVertical
             ? CGPoint(x: midAcross, y: boundaryAlong)
@@ -423,11 +442,14 @@ enum DockLayout {
     static func slotGeometries<T: Identifiable>(
         for items: [T],
         isMoney: (T) -> Bool,
+        isReported: (T) -> Bool = { _ in false },
         edge: PanelEdge,
         docked: Bool
     ) -> [T.ID: SlotGeometry] where T.ID: Hashable {
         let quotaItems = items.filter { !isMoney($0) }
         let moneyItems = items.filter { isMoney($0) }
+        let automaticItems = moneyItems.filter { !isReported($0) }
+        let reportedItems = moneyItems.filter(isReported)
         let dual = isDualTrack(quotaCount: quotaItems.count, moneyCount: moneyItems.count)
 
         let firstAlong = firstRingAlong(docked: docked, on: edge.axis)
@@ -446,9 +468,10 @@ enum DockLayout {
         if !dual {
             let singleAcross = ringCentreAcross(on: edge.axis, docked: docked)
             let midAcross = thickness(on: edge.axis, docked: docked) / 2
-            // Group percentage (quota) accounts first and credits/balance (money)
-            // accounts second in Single-Column mode so the two types stay separated.
-            let orderedItems = (quotaItems.isEmpty || moneyItems.isEmpty) ? items : (quotaItems + moneyItems)
+            // Three bands, in this order: subscription agents, balances Pulse
+            // reads itself, balances the user reported. A band that is empty
+            // drops out, and the relative order inside a band is the user's.
+            let orderedItems = quotaItems + automaticItems + reportedItems
 
             for (index, item) in orderedItems.enumerated() {
                 let along = firstAlong + CGFloat(index) * step
@@ -517,7 +540,7 @@ enum DockLayout {
             )
         }
 
-        for (j, item) in moneyItems.enumerated() {
+        for (j, item) in (automaticItems + reportedItems).enumerated() {
             let along = firstAlong + (CGFloat(j) + 0.5) * step
             let alongTop = along - intoItem
             let itemCentreAlong = alongTop + itemLen / 2
@@ -714,6 +737,11 @@ struct RailEntry: Identifiable, Equatable {
     var isMoney: Bool {
         resolvedWallet.isMoney
     }
+
+    /// A balance the user reported, as against one Pulse read itself.
+    var isReported: Bool {
+        usage.provider == .purse || usage.origin == .reported
+    }
 }
 
 /// The rail, in whatever state it is currently in — full, collapsed to a
@@ -872,14 +900,35 @@ struct UsageDockView: View {
             }
     }
 
+    private var groupDivider: some View {
+        Capsule()
+            .fill(Color.primary.opacity(0.2))
+            .frame(
+                width: edge.isVertical ? 26 * PanelMetrics.scale : 1.5 * PanelMetrics.scale,
+                height: edge.isVertical ? 1.5 * PanelMetrics.scale : 26 * PanelMetrics.scale
+            )
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
     private var rings: some View {
         let geometries = DockLayout.slotGeometries(
             for: entries,
             isMoney: { $0.isMoney },
+            isReported: { $0.isReported },
             edge: edge,
             docked: isDocked
         )
+        let automaticCount = entries.filter { $0.isMoney && !$0.isReported }.count
+        let reportedCount = entries.filter { $0.isMoney && $0.isReported }.count
         let dividerPos = DockLayout.singleColumnGroupDividerPosition(
+            quotaCount: quotaCount,
+            moneyCount: moneyCount,
+            edge: edge,
+            docked: isDocked
+        )
+        let reportedDividerPos = DockLayout.singleColumnDivider(
+            after: quotaCount + automaticCount,
             quotaCount: quotaCount,
             moneyCount: moneyCount,
             edge: edge,
@@ -936,15 +985,10 @@ struct UsageDockView: View {
             }
 
             if let dividerPos {
-                Capsule()
-                    .fill(Color.primary.opacity(0.2))
-                    .frame(
-                        width: edge.isVertical ? 26 * PanelMetrics.scale : 1.5 * PanelMetrics.scale,
-                        height: edge.isVertical ? 1.5 * PanelMetrics.scale : 26 * PanelMetrics.scale
-                    )
-                    .position(dividerPos)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                groupDivider.position(dividerPos)
+            }
+            if automaticCount > 0, reportedCount > 0, let reportedDividerPos {
+                groupDivider.position(reportedDividerPos)
             }
 
             if actionPos.count >= 2 {
@@ -1050,9 +1094,7 @@ private struct UsageDockItem: View {
     /// type-checking it inline exceeded the compiler's budget.
     private var ring: some View {
         let wallet = entry.resolvedWallet
-        let ringTint = wallet.prefersMoneyRingTint
-            ? Color.pulseMoney
-            : entry.tint
+        let ringTint = entry.tint ?? RingCategory.of(provider: usage.provider).color
         return UsageRingView(
             provider: usage.provider,
             iconResource: wallet.iconResource,
@@ -1106,15 +1148,9 @@ private struct UsageDockItem: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: 44 * PanelMetrics.scale)
-                // A spent limit colours the figure too. At ring size a fourth
-                // hue on the stroke alone would read as the third.
-                .foregroundStyle(
-                    entry.resolvedWallet.innerIsSpent
-                        ? Color.pulseExhausted
-                        : entry.resolvedWallet.prefersMoneyRingTint
-                        ? Color.pulseMoney
-                        : .primary.opacity(entry.resolvedWallet.hasReading ? 1 : 0.4)
-                )
+                // The figure uses the ring's hue. Spent still wins, and a ring
+                // with nothing known stays dim so a dash is not a balance.
+                .foregroundStyle(figureColor)
                 .monospacedDigit()
                 // Dimmed with the arc, so the whole ring goes quiet together
                 // while its reading is fetched, and returns with it.
@@ -1128,6 +1164,16 @@ private struct UsageDockItem: View {
                     value: entry.resolvedWallet.railCaption
                 )
         }
+    }
+
+    /// The caption beside the ring. Spent is darker than the kind's hue, and
+    /// a dash for a missing reading is the same hue at lower opacity.
+    private var figureColor: Color {
+        let wallet = entry.resolvedWallet
+        if wallet.innerIsSpent { return .pulseExhausted }
+        let tint = entry.tint ?? RingCategory.of(provider: usage.provider).color
+        let known = wallet.hasReading || entry.figure != nil
+        return known ? tint : tint.opacity(0.4)
     }
 
     private var accessibilityValue: String {

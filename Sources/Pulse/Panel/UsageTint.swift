@@ -42,6 +42,32 @@ enum WarningThreshold: Int, CaseIterable, Identifiable, Sendable {
     var title: String { "\(rawValue)%" }
 }
 
+/// Which kind of account a ring is, and the one colour that kind uses.
+///
+/// The arc's length is still how much is left. The hue says which kind of
+/// account it is, so an agent, an API Pulse can read, and a balance the user
+/// reported are not the same colour. A spent limit still uses the spent
+/// colour: being blocked is not a kind of account.
+enum RingCategory: Equatable, Sendable {
+    case agent
+    case automaticAPI
+    case reported
+
+    static func of(provider: Provider) -> RingCategory {
+        if provider == .purse { return .reported }
+        if provider.billing == .api { return .automaticAPI }
+        return .agent
+    }
+
+    var color: Color {
+        switch self {
+        case .agent: .pulseAgent
+        case .automaticAPI: .pulseMoney
+        case .reported: .pulseReported
+        }
+    }
+}
+
 enum UsageTint {
     /// Comfortable below this.
     static let cautionThreshold = 0.5
@@ -165,6 +191,11 @@ extension Color {
     static let pulseExhausted = usage(dark: (0.85, 0.09, 0.13), light: (0.68, 0.06, 0.10))
     /// Amount-style blue used for providers that report spend or balance figures.
     static let pulseMoney = usage(dark: (0.24, 0.57, 1.00), light: (0.12, 0.42, 0.85))
+    /// Agent quota rings. Not green: green already means "plenty left".
+    static let pulseAgent = usage(dark: (0.64, 0.52, 0.98), light: (0.36, 0.24, 0.68))
+    /// A balance the user typed in. Orange, so it is neither the agent violet
+    /// nor the automatic-API blue, and not the warning red.
+    static let pulseReported = usage(dark: (1.00, 0.62, 0.28), light: (0.72, 0.36, 0.04))
 
     private static func usage(
         dark: (Double, Double, Double),

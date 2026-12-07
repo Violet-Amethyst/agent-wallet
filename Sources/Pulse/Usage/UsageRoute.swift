@@ -18,6 +18,8 @@ enum UsageRoute: String, Codable, Sendable {
     case appCache
     /// A program in the extensions folder, which answered on stdout.
     case extensionProgram = "extension"
+    /// A figure the user stated. Pulse did not read it from the service.
+    case reported
 
     var title: String {
         switch self {
@@ -32,6 +34,7 @@ enum UsageRoute: String, Codable, Sendable {
         case .antigravityCLI: "agy"
         case .appCache: .localized("The app's saved plan")
         case .extensionProgram: .localized("Extension program")
+        case .reported: .localized("You reported this")
         }
     }
 
@@ -40,6 +43,7 @@ enum UsageRoute: String, Codable, Sendable {
         // Before the added-account rule: every extension is an account of
         // one provider, and none of them is its first.
         if account.provider == .pulseExtension { return .extensionProgram }
+        if account.provider == .purse { return .reported }
         if !account.isPrimary { return .endpoint }
         // A browser session is read like any other signed-in page; everything
         // else a profiled provider does is a request to the service.

@@ -97,9 +97,15 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     /// providers" means. See `PulseExtension` and Docs/extensions.md.
     case pulseExtension = "extension"
 
+    /// One reported balance: a place the user topped up, which Pulse does not
+    /// read. Each entry is an account of this case (`purse#<id>`), the way an
+    /// extension is an account of `.pulseExtension`. Left out of `builtIn`,
+    /// so it never appears in the provider chooser and is never fetched.
+    case purse = "purse"
+
     /// The providers Pulse ships, which is what the chooser, the defaults and
     /// every "each provider's first account" list are built from.
-    static let builtIn = allCases.filter { $0 != .pulseExtension }
+    static let builtIn = allCases.filter { $0 != .pulseExtension && $0 != .purse }
 
     /// The providers written case by case, and the extension type: everything
     /// `Provider` has that is not a `ProviderProfile`. Switches that need a
@@ -156,6 +162,7 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 
     var billing: Billing {
+        if self == .purse { return .api }
         if let profile { return profile.billing }
         switch self {
         case .deepSeek, .sub2api, .newAPI, .openAI, .xai: return .api
@@ -167,6 +174,7 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
 
     /// Product names, left untranslated.
     var displayName: String {
+        if self == .purse { return "Top-up" }
         guard let written = handWritten else { return profile?.displayName ?? rawValue }
         return switch written {
         case .claudeCode: "Claude Code"
@@ -268,8 +276,14 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     /// Whether this provider's limits can be drawn as one ring per model group.
     var splitsByModelGroup: Bool { self == .antigravity }
 
-    /// How many rings a split account can produce.
-    var modelGroupCount: Int { splitsByModelGroup ? 2 : 1 }
+    /// How many rings a split account can produce. Fixed rather than counted
+    /// from a reading, so the rail's own budget does not move when a provider
+    /// answers with one group short. Three since Antigravity added a weekly
+    /// allowance of its own for Gemini 4 Argon beside the Gemini and the
+    /// Claude-and-GPT ones; at two, the third group left a split account
+    /// whole. The budget an account actually reserves is the groups chosen
+    /// to show (`AppSettings.shownModelGroups`), or this.
+    var modelGroupCount: Int { splitsByModelGroup ? 3 : 1 }
 
     /// Whether a spending history can be shown for this provider at all.
     ///

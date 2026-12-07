@@ -33,6 +33,11 @@ final class ProviderCredentialModel {
     var savedKey = ""
     /// What the last look through the browsers found.
     var sessionMessage: String?
+    /// The browser read in flight, if any. A read that comes back after the
+    /// site changed, the session was forgotten, or a key was saved by hand
+    /// finds a different id here and keeps nothing: what it found is the
+    /// other host's session, or no longer the one the user chose.
+    private var sessionReadID: UUID?
 
     /// The account pane opened, or its account or its switch changed: what the
     /// store holds is what the field shows.
@@ -54,6 +59,7 @@ final class ProviderCredentialModel {
     /// Changing a site discards the saved session, which belongs to the other
     /// host; this is what follows the discard.
     func forgetSession(of provider: Provider, for account: AccountKey) {
+        sessionReadID = nil
         guard APIKeyStore.setKey(nil, for: provider) else { return }
         apiKey = ""
         savedKey = ""
@@ -81,10 +87,12 @@ final class ProviderCredentialModel {
 
         // Named, that one and no other. Left automatic, the default browser
         // leads and the rest follow.
-        let browsers = settings.sessionBrowser(for: account).map { [$0] } ?? BrowserCookies.present()
+        let chosen = settings.sessionBrowser(for: account).map { [$0] }
+        let browsers = chosen ?? BrowserCookies.present()
 
         guard !browsers.isEmpty else {
-            sessionMessage = String.localized("No browser cookie store was found.")
+            sessionMessage = BrowserCookies.refusalMessage(BrowserCookies.refused(chosen ?? BrowserCookies.Browser.allCases))
+                ?? String.localized("No browser cookie store was found.")
             return
         }
 
@@ -138,6 +146,12 @@ final class ProviderCredentialModel {
                 keep = { ProviderProfile.keep($0, cookies: cookies) }
             }
             let host = hosts.first ?? ""
+            // Captured before the keychain prompt, which can stay up while the
+            // user switches Qoder's or StepFun's site. Compared again when the
+            // read returns.
+            let startedHost = Self.sessionHost(for: account.provider, settings: settings)
+            let readID = UUID()
+            sessionReadID = readID
 
             let found = await Task.detached(priority: .userInitiated) {
                 for candidateHost in hosts {
@@ -147,6 +161,16 @@ final class ProviderCredentialModel {
                 }
                 return nil
             }.value
+
+            // **Still the read the user is waiting for, for the same host.**
+            // Switching sites while the prompt was up used to save the old
+            // site's session after the switch had cleared it, and the refresh
+            // that followed sent it to the new site. Checked before anything
+            // is stored, not only before the message is shown.
+            guard sessionReadID == readID,
+                  Self.sessionHost(for: account.provider, settings: settings) == startedHost
+            else { return }
+            sessionReadID = nil
 
             if let found {
                 guard APIKeyStore.setKey(found.header, for: account.provider) else { return }
@@ -158,6 +182,16 @@ final class ProviderCredentialModel {
                     savedKey = found.header
                     sessionMessage = String.localized("Read from \(found.browser.name).")
                 }
+                return
+            }
+
+            // A store macOS kept shut is said as that, not as a missing
+            // sign-in (issue #101).
+            let refused = await Task.detached(priority: .userInitiated) {
+                BrowserCookies.refused(chosen ?? BrowserCookies.Browser.allCases)
+            }.value
+            if navigation.pane == .account(account), let message = BrowserCookies.refusalMessage(refused) {
+                sessionMessage = message
                 return
             }
 
@@ -242,7 +276,19 @@ final class ProviderCredentialModel {
         }
     }
 
+    /// The host a site-dependent provider's session is read for now, or nil
+    /// for one whose host does not move.
+    static func sessionHost(for provider: Provider, settings: AppSettings) -> String? {
+        switch provider {
+        case .qoder: settings.qoderSite.host
+        case .stepFun: settings.stepFunSite.host
+        default: nil
+        }
+    }
+
     func saveKey(for account: AccountKey) {
+        // A key typed and saved by hand outranks a browser read still out.
+        sessionReadID = nil
         // Only call it saved if it was. Otherwise the Save button greys out
         // over a key that never reached disk.
         guard APIKeyStore.setKey(apiKey, for: account.provider, slot: settings.keySlot(for: account.provider)) else { return }

@@ -42,6 +42,17 @@ struct UsageTintTests {
         }
     }
 
+    @Test("a ring's hue follows the kind of account")
+    func ringHueFollowsTheKind() {
+        #expect(RingCategory.of(provider: .claudeCode) == .agent)
+        #expect(RingCategory.of(provider: .codex) == .agent)
+        #expect(RingCategory.of(provider: .cursor) == .agent)
+        #expect(RingCategory.of(provider: .deepSeek) == .automaticAPI)
+        #expect(RingCategory.of(provider: .openAI) == .automaticAPI)
+        #expect(RingCategory.of(provider: .xai) == .automaticAPI)
+        #expect(RingCategory.of(provider: .purse) == .reported)
+    }
+
     @Test("every offered figure sits above the caution step")
     func optionsClearCaution() {
         for threshold in WarningThreshold.allCases {
@@ -79,7 +90,7 @@ struct UsageTintTests {
 
     @Test("the panel's own scheme picks the twin, not the system's")
     func usageColoursFollowTheScheme() {
-        for colour in [Color.pulseGood, .pulseCaution, .pulseWarning, .pulseExhausted] {
+        for colour in [Color.pulseGood, .pulseCaution, .pulseWarning, .pulseExhausted, .pulseAgent, .pulseReported] {
             #expect(Self.resolved(colour, .light) != Self.resolved(colour, .dark))
         }
         let good = Self.resolved(.pulseGood, .dark)
@@ -89,7 +100,7 @@ struct UsageTintTests {
     @Test("every usage colour reads on the light surface")
     func lightTwinsHaveContrast() {
         let surface = Self.luminance(Self.resolved(PanelLight.fill, .light))
-        for colour in [Color.pulseGood, .pulseCaution, .pulseWarning, .pulseExhausted] {
+        for colour in [Color.pulseGood, .pulseCaution, .pulseWarning, .pulseExhausted, .pulseAgent, .pulseReported] {
             let ratio = (surface + 0.05) / (Self.luminance(Self.resolved(colour, .light)) + 0.05)
             #expect(ratio >= 3, "\(colour) is \(ratio):1 on the light panel")
         }

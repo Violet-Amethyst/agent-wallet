@@ -193,6 +193,14 @@ struct UsageDetailCard: View {
     /// rows and money / spend copy so the card matches the ring.
     var wallet: WalletSnapshot? = nil
 
+    /// Money figures use the same hue as the ring: blue for an API Pulse
+    /// reads, orange for a balance the user reported. A quota card keeps
+    /// the default text colour; its bars still use the usage colours.
+    private var amountTint: Color? {
+        guard wallet?.prefersMoneyRingTint == true else { return nil }
+        return RingCategory.of(provider: usage.provider).color
+    }
+
     /// Where red begins, so the card's bars agree with the rail's rings.
     @Environment(\.usageWarningThreshold) private var warningThreshold
 
@@ -209,6 +217,10 @@ struct UsageDetailCard: View {
         // Room for the pointer on the side facing the rail. The shape below
         // covers the whole frame, body and pointer together.
         .padding(Self.pointerSide(for: edge), DetailCardLayout.pointerWidth)
+        // One layer before the mask, so a title that is on its way out cannot
+        // draw past the card. Without it the removal is composited after the
+        // mask and the previous account's name sits on the row underneath.
+        .compositingGroup()
         // **Inside the card, never ahead of it.** Switching between two cards
         // of different heights keeps this one view and swaps its rows: the
         // outline grows on the panel's spring, but a row the new card adds is
@@ -273,7 +285,8 @@ struct UsageDetailCard: View {
                     showsRemaining: showsRemaining,
                     burn: (showsForecast || isDetailed) ? BurnRate.reading(for: window) : nil,
                     value: valueText(window),
-                    amount: showsAmounts ? Self.amountText(window, remaining: showsRemaining) : nil
+                    amount: showsAmounts || window.amounts?.currency != nil
+                        ? Self.amountText(window, remaining: showsRemaining) : nil
                 )
                 .transition(Self.rowTransition)
             }
@@ -286,7 +299,7 @@ struct UsageDetailCard: View {
                 ValueRow(
                     title: String.localized("Credit balance"),
                     value: balance,
-                    valueColor: wallet?.prefersMoneyRingTint == true ? .pulseMoney : nil
+                    valueColor: amountTint
                 )
             }
 
@@ -294,23 +307,23 @@ struct UsageDetailCard: View {
                 ValueRow(
                     title: String.localized("Monthly spend"),
                     value: spend.spentText,
-                    valueColor: wallet?.prefersMoneyRingTint == true ? .pulseMoney : nil
+                    valueColor: amountTint
                 )
                 ValueRow(
                     title: String.localized("Monthly budget"),
                     value: spend.budgetText,
-                    valueColor: wallet?.prefersMoneyRingTint == true ? .pulseMoney : nil
+                    valueColor: amountTint
                 )
                 ValueRow(
                     title: String.localized("Remaining budget"),
                     value: spend.remainingText,
-                    valueColor: wallet?.prefersMoneyRingTint == true ? .pulseMoney : nil
+                    valueColor: amountTint
                 )
                 if let secondary = spend.secondarySpent, let title = spend.secondaryTitle {
                     ValueRow(
                         title: title,
                         value: ProviderUsage.CreditAmount(amount: secondary, currency: spend.currency).railText(),
-                        valueColor: wallet?.prefersMoneyRingTint == true ? .pulseMoney : nil
+                        valueColor: amountTint
                     )
                 }
             }
@@ -320,7 +333,7 @@ struct UsageDetailCard: View {
                     ValueRow(
                         title: extra.title,
                         value: extra.value,
-                        valueColor: wallet?.prefersMoneyRingTint == true ? .pulseMoney : nil
+                        valueColor: amountTint
                     )
                 }
             }
@@ -329,7 +342,7 @@ struct UsageDetailCard: View {
                 ValueRow(
                     title: String.localized("Credits remaining"),
                     value: "\(count) cr",
-                    valueColor: wallet?.prefersMoneyRingTint == true ? .pulseMoney : nil
+                    valueColor: amountTint
                 )
             }
 
@@ -622,6 +635,9 @@ struct UsageDetailCard: View {
         guard let amounts = window.amounts, amounts.limit > 0,
               let figure = remaining ? amounts.remaining : amounts.used
         else { return nil }
+        if let currency = amounts.currency {
+            return "\(Money.reported(max(figure, 0), code: currency)) / \(Money.reported(amounts.limit, code: currency))"
+        }
         return "\(creditAmount(max(figure, 0))) / \(creditAmount(amounts.limit))"
     }
 

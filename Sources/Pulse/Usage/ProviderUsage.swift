@@ -229,6 +229,10 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         /// other two, so a row counted as "left" then shows no amount.
         let remaining: Double?
         let limit: Double
+        /// The currency these amounts are written in, where the provider
+        /// states money rather than a count of its own credits. Nil for the
+        /// credit amounts that existed before this field.
+        var currency: String? = nil
     }
 
     var amounts: Amounts?
@@ -847,6 +851,8 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
     var attempts: [ConnectionDiagnostic.Attempt] = []
     /// Extra metrics to display in wallet / detail card (e.g. cycle usage, 30d spend, total deposit).
     var extras: [WalletSnapshot.ExtraMetric] = []
+    /// The top-up the user said fills a reported balance's ring. Nil draws no arc.
+    var topUpSize: Double?
 
     /// Whether two readings of this account must agree on their source scope
     /// before one may stand in for the other.

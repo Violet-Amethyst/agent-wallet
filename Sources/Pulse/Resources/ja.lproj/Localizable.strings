@@ -375,6 +375,7 @@
 "Finds it in the browser you signed in with." = "サインインに使ったブラウザの中から探します。";
 "Read" = "読み取る";
 "No browser cookie store was found." = "ブラウザの Cookie 保存先が見つかりませんでした。";
+"macOS didn't allow Pulse to read %@'s cookies. In System Settings › Privacy & Security › Full Disk Access, turn on Pulse (if it is already on, remove it and add it again), then quit and reopen Pulse." = "macOS が Pulse による %@ の Cookie の読み取りを許可していません。「システム設定 › プライバシーとセキュリティ › フルディスクアクセス」で Pulse をオンにし（すでにオンの場合は、いったん削除してから追加し直してください）、Pulse を終了してから開き直してください。";
 "No Chromium browser was found." = "Chromium 系のブラウザが見つかりませんでした。";
 "No Devin session found. Sign in at app.devin.ai first." = "Devin のセッションが見つかりません。先に app.devin.ai でサインインしてください。";
 "Token and organization" = "トークンと組織";
@@ -519,7 +520,10 @@
 
 /* Splitting one account's rail ring into one per model group */
 "A ring for each model group" = "モデルのグループごとにリング";
-"Gemini and the third-party models draw on separate allowances. One ring can only follow the busier of the two." = "Gemini とサードパーティのモデルは別々の割り当てを使います。リングが 1 本では、多く使っている方しか追えません。";
+"Antigravity's model groups draw on separate allowances. Turn this on to put each group, including Gemini 4 Argon, on its own ring." = "Antigravity のモデルグループはそれぞれ別の利用枠を使います。オンにすると、Gemini 4 Argon を含む各グループが独自のリングになります。";
+"Ring for %@" = "%@ のリング";
+"Shown on the panel." = "パネルに表示します。";
+"Not shown on the panel." = "パネルには表示しません。";
 "%@ didn't answer, so there is nothing to chart yet. Try again in a moment." = "%@ から応答がなく、まだグラフにできません。しばらくしてからお試しください。";
 "Add a key above and Pulse can read this account's history." = "上でキーを入力すると、このアカウントの履歴を読めるようになります。";
 "This account is switched off, so Pulse hasn't asked for its history." = "このアカウントはオフのため、Pulse は履歴を取りに行っていません。";
@@ -1304,3 +1308,10 @@
 "Sign in to xAI Console in your browser, or add a Management Key in Settings." = "ブラウザで xAI Console にサインインするか、設定で管理キーを追加してください。";
 "Subscription cycle" = "サブスクリプション期間";
 "Requests" = "リクエスト数";
+
+/* Reported balances */
+"Top-ups" = "チャージ";
+"You reported this" = "報告した残高";
+"These figures are what you reported. Pulse has not read them from the service." = "これらの金額は報告されたものです。Pulse はサービスから読み取っていません。";
+"No top-ups yet." = "チャージはまだありません。";
+"Top-up size" = "チャージの額";

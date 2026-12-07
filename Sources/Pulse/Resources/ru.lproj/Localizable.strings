@@ -375,6 +375,7 @@
 "Finds it in the browser you signed in with." = "Поиск в том браузере, где выполнен вход.";
 "Read" = "Считать";
 "No browser cookie store was found." = "Хранилище cookie браузера не найдено.";
+"macOS didn't allow Pulse to read %@'s cookies. In System Settings › Privacy & Security › Full Disk Access, turn on Pulse (if it is already on, remove it and add it again), then quit and reopen Pulse." = "macOS не разрешила Pulse прочитать cookie браузера %@. Включите Pulse в разделе «Системные настройки › Конфиденциальность и безопасность › Полный доступ к диску» (если он уже включён, удалите его и добавьте снова), затем закройте и снова откройте Pulse.";
 "No Chromium browser was found." = "Браузер на базе Chromium не найден.";
 "No Devin session found. Sign in at app.devin.ai first." = "Сеанс Devin не найден. Сначала войдите на app.devin.ai.";
 "Token and organization" = "Токен и организация";
@@ -519,7 +520,10 @@
 
 /* Splitting one account's rail ring into one per model group */
 "A ring for each model group" = "Отдельное кольцо для каждой группы моделей";
-"Gemini and the third-party models draw on separate allowances. One ring can only follow the busier of the two." = "У Gemini и сторонних моделей отдельные лимиты. Одно кольцо показывает только тот, что расходуется активнее.";
+"Antigravity's model groups draw on separate allowances. Turn this on to put each group, including Gemini 4 Argon, on its own ring." = "Группы моделей Antigravity расходуют отдельные лимиты. Включите, чтобы у каждой группы, включая Gemini 4 Argon, было своё кольцо.";
+"Ring for %@" = "Кольцо для %@";
+"Shown on the panel." = "Показывается на панели.";
+"Not shown on the panel." = "Не показывается на панели.";
 "%@ didn't answer, so there is nothing to chart yet. Try again in a moment." = "Нет ответа от %@, поэтому графика пока нет. Повторите попытку чуть позже.";
 "Add a key above and Pulse can read this account's history." = "Добавьте ключ выше, и Pulse сможет прочитать историю этого аккаунта.";
 "This account is switched off, so Pulse hasn't asked for its history." = "Этот аккаунт выключен, поэтому Pulse не запрашивал его историю.";
@@ -1304,3 +1308,10 @@
 "Sign in to xAI Console in your browser, or add a Management Key in Settings." = "Войдите в xAI Console в браузере или добавьте ключ управления в Настройках.";
 "Subscription cycle" = "Цикл подписки";
 "Requests" = "Запросы";
+
+/* Reported balances */
+"Top-ups" = "Пополнения";
+"You reported this" = "Сообщённый остаток";
+"These figures are what you reported. Pulse has not read them from the service." = "Эти суммы вы сообщили сами. Pulse не читал их у службы.";
+"No top-ups yet." = "Пополнений пока нет.";
+"Top-up size" = "Размер пополнения";

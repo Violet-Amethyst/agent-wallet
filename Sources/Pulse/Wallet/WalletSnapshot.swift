@@ -97,6 +97,12 @@ struct WalletSnapshot: Equatable, Sendable {
     let periodSpendShowsRemaining: Bool
     /// True for DEBUG/Preview samples. Never persisted.
     let isFixture: Bool
+    /// The amount is the whole reading. No arc: a reported balance has no
+    /// denominator, and the prepaid face value of 100 would invent one.
+    let statesAmountOnly: Bool
+    /// What fills the ring, when the account has a known top-up size.
+    /// Remaining divided by this is the arc. Nil keeps the older rule.
+    let fullRingAmount: Double?
 
     init(
         mode: Mode,
@@ -111,7 +117,9 @@ struct WalletSnapshot: Equatable, Sendable {
         extras: [ExtraMetric],
         updatedAt: Date?,
         periodSpendShowsRemaining: Bool = false,
-        isFixture: Bool
+        isFixture: Bool,
+        statesAmountOnly: Bool = false,
+        fullRingAmount: Double? = nil
     ) {
         self.mode = mode
         self.displayName = displayName
@@ -126,6 +134,8 @@ struct WalletSnapshot: Equatable, Sendable {
         self.updatedAt = updatedAt
         self.periodSpendShowsRemaining = periodSpendShowsRemaining
         self.isFixture = isFixture
+        self.statesAmountOnly = statesAmountOnly
+        self.fullRingAmount = fullRingAmount
     }
 
     /// Whether this snapshot represents a currency balance or spend limit.
@@ -173,6 +183,11 @@ struct WalletSnapshot: Equatable, Sendable {
     var innerIsSpent: Bool {
         switch mode {
         case .money(.prepaid):
+            if statesAmountOnly {
+                if let creditCount { return creditCount <= 0 }
+                if let amount = prepaid?.amount { return amount <= 0 }
+                return false
+            }
             if let prepaidMoneyUsedFraction {
                 return prepaidMoneyUsedFraction >= 1
             }
@@ -226,11 +241,19 @@ struct WalletSnapshot: Equatable, Sendable {
     }
 
     private var prepaidMoneyUsedFraction: Double? {
-        guard case .money(.prepaid) = mode,
-              let amount = prepaid?.amount,
-              amount.isFinite
-        else { return nil }
-        let remaining = min(max(amount / Self.prepaidMoneyFullRingAmount, 0), 1)
+        guard case .money(.prepaid) = mode else { return nil }
+        let amount = prepaid?.amount ?? creditCount.map(Double.init)
+        guard let amount, amount.isFinite else { return nil }
+        let basis: Double?
+        if let fullRingAmount, fullRingAmount > 0 {
+            basis = fullRingAmount
+        } else if !statesAmountOnly {
+            basis = Self.prepaidMoneyFullRingAmount
+        } else {
+            basis = nil
+        }
+        guard let basis else { return nil }
+        let remaining = min(max(amount / basis, 0), 1)
         return 1 - remaining
     }
 }
@@ -247,6 +270,9 @@ enum WalletAdapter {
         isFixture: Bool = false,
         pinnedWindow: String? = nil
     ) -> WalletSnapshot {
+        if usage.provider == .purse {
+            return purseSnapshot(from: usage, title: title, isFixture: isFixture)
+        }
         if usage.provider == .codex, !isFixture, usage.windows.contains(where: isQuota) {
             return WalletSnapshot(
                 mode: .singleQuota, displayName: title, iconResource: nil,
@@ -329,7 +355,8 @@ enum WalletAdapter {
         }
 
         // Antigravity: when unsplit and reporting both Gemini and Claude/GPT groups,
-        // map the two rings to the two models:
+        // map the two rings to the two models. Gemini 4 Argon stays off this pair;
+        // it gets its own rail ring only after the account is split.
         // - Inner ring: Gemini (weekly limit, or exhausted limit)
         // - Outer ring: Claude and GPT (weekly limit, or exhausted limit)
         if usage.provider == .antigravity, !isFixture {
@@ -470,6 +497,47 @@ enum WalletAdapter {
             updatedAt: usage.observedAt,
             periodSpendShowsRemaining: false,
             isFixture: isFixture
+        )
+    }
+
+    /// A reported balance. The arc is remaining over the top-up size, when
+    /// one is known. Without that size the ring prints the amount and draws
+    /// no arc.
+    private static func purseSnapshot(
+        from usage: ProviderUsage,
+        title: String,
+        isFixture: Bool
+    ) -> WalletSnapshot {
+        let money = usage.creditRemaining
+        let isCredits = money?.currency == PurseEntry.creditsCurrency
+        let count = isCredits ? Int((money?.amount ?? 0).rounded(.towardZero)) : nil
+        let basis = usage.topUpSize
+        let reported = usage.observedAt?.formatted(date: .abbreviated, time: .shortened)
+        var extras = usage.extras
+        if isCredits, let money {
+            extras.append(.init(
+                title: String.localized("Credit balance"),
+                value: "\(Int(money.amount.rounded(.towardZero))) cr"
+            ))
+        }
+        if let reported {
+            extras.append(.init(title: String.localized("You reported this"), value: reported))
+        }
+        return WalletSnapshot(
+            mode: .money(.prepaid),
+            displayName: title,
+            iconResource: PurseEntry.iconResource(for: usage.account.slot),
+            shortQuota: nil,
+            longQuota: nil,
+            singleQuota: nil,
+            prepaid: isCredits ? nil : money,
+            creditCount: count,
+            periodSpend: nil,
+            extras: extras,
+            updatedAt: usage.observedAt,
+            isFixture: isFixture,
+            statesAmountOnly: basis == nil,
+            fullRingAmount: basis
         )
     }
 

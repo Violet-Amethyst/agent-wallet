@@ -55,7 +55,7 @@ struct AppSettingsPersistenceTests {
             ("settings.usesRoundEnds", \.usesRoundEnds, true),
             ("settings.showsWindowClock", \.showsWindowClock, true),
             ("settings.showsRemaining", \.showsRemaining, true),
-            ("settings.dockShowsAlertColor", \.dockShowsAlertColor, false),
+            ("settings.dockShowsAlertColor", \.dockShowsAlertColor, true),
             ("settings.showsForecast", \.showsForecast, true),
             ("settings.showsSecondRing", \.showsSecondRing, true),
             ("settings.animatesRingActivity", \.animatesRingActivity, false),
@@ -374,7 +374,7 @@ struct AppSettingsPersistenceTests {
         #expect(back.topRailShowsPercentages == false)
         #expect(back.sideRailShowsPercentages)
         #expect(back.showsForecast == false)
-        #expect(back.dockShowsAlertColor)
+        #expect(back.dockShowsAlertColor == false)
         #expect(back.animatesRingActivity)
         #expect(back.readsTokenSpend == false)
         #expect(back.alertThreshold == .off)

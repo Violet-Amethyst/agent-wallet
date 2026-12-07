@@ -54,7 +54,7 @@ extension AppSettings {
     var allAccounts: [AccountKey] {
         Provider.builtIn.flatMap { provider in
             [AccountKey(provider)] + extraAccounts.filter { $0.provider == provider }.map(\.key)
-        } + extensions.map(\.account)
+        } + extensions.map(\.account) + purseEntries.map(\.account)
     }
 
     /// Reads the extensions folder again and, if that changed anything, tells
@@ -88,6 +88,9 @@ extension AppSettings {
         // every list, so the fallback is only ever read in passing.
         if account.provider == .pulseExtension {
             return pulseExtension(for: account)?.name ?? account.slot
+        }
+        if account.provider == .purse {
+            return purseEntries.first { $0.account == account }?.name ?? account.slot
         }
         return extraAccounts.first { $0.key == account }?.label ?? account.provider.displayName
     }
@@ -246,7 +249,26 @@ extension AppSettings {
 
     /// The accounts the rail is actually showing, in the user's order — which
     /// is what everything measuring or hit-testing the rail has to agree on.
-    var shownAccounts: [AccountKey] { orderedAccounts.filter(isEnabled) }
+    var shownAccounts: [AccountKey] {
+        orderedAccounts.filter { isEnabled($0) || $0.provider == .purse }
+    }
+
+    /// What the rail draws. A reported balance whose name is a provider's
+    /// stands in for that provider's own ring, so the rail does not show the
+    /// fetched figure and the reported figure side by side.
+    var railAccounts: [AccountKey] {
+        let reported = Set(purseEntries.map(\.id))
+        return shownAccounts.filter { account in
+            account.provider == .purse || !Self.reportStandsIn(for: account.provider, reported: reported)
+        }
+    }
+
+    /// Whether a reported balance uses this provider's name, and so takes its
+    /// place on the rail.
+    static func reportStandsIn(for provider: Provider, reported: Set<String>) -> Bool {
+        let names = [PurseEntry.slug(provider.displayName), PurseEntry.slug(provider.rawValue)]
+        return names.contains { reported.contains($0) }
+    }
 
     // MARK: - Adding and removing
 
@@ -299,6 +321,7 @@ extension AppSettings {
         botShapes[account.id] = nil
         detailedCards.remove(account.id)
         splitAccounts.remove(account.id)
+        shownModelGroups[account.id] = nil
         if menuBarAccount == account.id { menuBarAccount = nil }
     }
 
@@ -372,6 +395,19 @@ extension AppSettings {
 
     /// The settings `init` has no parameter for: what discovery and the
     /// extensions folder found.
+    func purseEntriesChanged(from old: [PurseEntry]) {
+        orderedCache = nil
+        guard purseEntries != old else { return }
+        resizeRail()
+        onChange?()
+    }
+
+    /// Reads the purse file. Called from `restored()` only, so a test that
+    /// reads an isolated defaults suite does not pick up this Mac's balances.
+    func loadPurse() {
+        purseEntries = PurseLedger.load()
+    }
+
     func restoreAccounts(detected: Set<Provider>, suggested: Set<Provider>, scan: ExtensionCatalog.Scan) {
         detectedProviders = detected
         suggestedProviders = suggested

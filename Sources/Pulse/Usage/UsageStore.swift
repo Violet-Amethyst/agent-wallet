@@ -474,7 +474,7 @@ final class UsageStore {
         // an agent whose transcripts this Mac can see, so the signals are not
         // blind to any of them.
         let extras = settings.shownAccounts
-            .filter { !$0.isPrimary && $0.provider != .pulseExtension }
+            .filter { !$0.isPrimary && $0.provider != .pulseExtension && $0.provider != .purse }
             .map { ($0, fetch(for: $0, liveKey: false)) }
         // Extensions are read side by side rather than in that queue: each is
         // a program with its own time limit, and one taking all of it must not
@@ -573,6 +573,9 @@ final class UsageStore {
     /// narrower: it should not start the other provider's helper or spend a
     /// second endpoint request when the user asked about one ring.
     func refresh(_ account: AccountKey) {
+        // A reported balance has nothing to fetch. Refreshing it would replace
+        // the figure with "no limits".
+        guard account.provider != .purse else { return }
         // Provider panes stay reachable while their rail slot is switched
         // off. Their controls must not turn that into an unadvertised fetch.
         guard !settings.needsProviderSelection, settings.isEnabled(account) else { return }
@@ -698,8 +701,10 @@ final class UsageStore {
         let account = raw.account
         // Extensions too: one that reports a balance and no limit is a relay's
         // prepaid credit, and `applying` leaves every other reading as it is.
-        let takesRing = account.provider == .pulseExtension
-            || (account.provider.billing == .api && account.provider != .deepSeek)
+        // And Xiaomi's pay-as-you-go account, which has a balance and no plan;
+        // a Coding Plan reading has its window and is left as it came.
+        let takesRing = account.provider != .purse && (account.provider == .pulseExtension || account.provider == .xiaomiMiMo
+            || (account.provider.billing == .api && account.provider != .deepSeek))
         guard takesRing else { return raw }
         return BalanceRing.applying(
             basis: settings.balanceBasis(for: account),
@@ -788,7 +793,10 @@ final class UsageStore {
     }
 
     func usage(for account: AccountKey) -> ProviderUsage {
-        usage[account.id] ?? .unavailable(account, reason: .loading)
+        if account.provider == .purse, let entry = settings.purseEntries.first(where: { $0.account == account }) {
+            return entry.reading()
+        }
+        return usage[account.id] ?? .unavailable(account, reason: .loading)
     }
 
     // MARK: - The loop

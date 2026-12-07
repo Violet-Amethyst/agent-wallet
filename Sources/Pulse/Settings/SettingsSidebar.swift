@@ -49,6 +49,16 @@ struct SettingsSidebar: View {
                 }
             }
 
+            // Reported balances sit with the accounts that are on, not under
+            // the long catalogue. Each one is its own row.
+            if !matchingPurseAccounts.isEmpty {
+                Section(String.localized("Top-ups")) {
+                    ForEach(matchingPurseAccounts) { account in
+                        row(.account(account))
+                    }
+                }
+            }
+
             // The rest, subscriptions and API accounts apart, each in rail
             // order: a sidebar that disagreed with the thing it configures
             // is its own small confusion. An enabled account is not listed
@@ -90,7 +100,7 @@ struct SettingsSidebar: View {
         .listStyle(.sidebar)
         .overlay {
             if isSearching, matchingAccounts.isEmpty,
-               !(SettingsPane.panel + [.spend, .extensions] + SettingsPane.application + SettingsPane.trailing).contains(where: matches) {
+               !(SettingsPane.panel + [.spend, .extensions, .topUps] + SettingsPane.application + SettingsPane.trailing).contains(where: matches) {
                 Text(localized: "No matches")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
@@ -118,8 +128,19 @@ struct SettingsSidebar: View {
         }
     }
 
+    private var reportedIDs: Set<String> {
+        Set(settings.purseEntries.map(\.id))
+    }
+
     private var matchingProviderAccounts: [AccountKey] {
-        matchingAccounts.filter { $0.provider != .pulseExtension }
+        matchingAccounts.filter {
+            $0.provider != .pulseExtension && $0.provider != .purse
+                && !AppSettings.reportStandsIn(for: $0.provider, reported: reportedIDs)
+        }
+    }
+
+    private var matchingPurseAccounts: [AccountKey] {
+        matchingAccounts.filter { $0.provider == .purse }
     }
 
     private var matchingExtensionAccounts: [AccountKey] {
@@ -147,7 +168,7 @@ struct SettingsSidebar: View {
         } icon: {
             switch pane {
             case .account(let account):
-                LobeIconView(provider: account.provider, size: 14)
+                LobeIconView(provider: account.provider, resource: account.iconResource, size: 14)
             default:
                 Image(systemName: pane.symbol)
             }

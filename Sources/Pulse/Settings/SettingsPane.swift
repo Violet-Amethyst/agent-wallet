@@ -32,6 +32,8 @@ enum SettingsPane: Hashable {
     /// Where extensions live and which were found. Each one found is an
     /// `.account` of its own; this is the list.
     case extensions
+    /// Balances the user reported. One list, not one provider per place.
+    case topUps
 
     /// The sidebar's fixed rows, section by section. `panel` and
     /// `application` sit above the accounts; `trailing` below them.
@@ -56,6 +58,7 @@ enum SettingsPane: Hashable {
         case .about: .localized("About")
         case .integrations: .localized("Developer integrations")
         case .extensions: .localized("Manage extensions")
+        case .topUps: .localized("Top-ups")
         }
     }
 
@@ -74,6 +77,7 @@ enum SettingsPane: Hashable {
         case .about: "info.circle"
         case .integrations: "terminal"
         case .extensions: "puzzlepiece.extension"
+        case .topUps: "creditcard"
         }
     }
 
@@ -104,6 +108,8 @@ enum SettingsPane: Hashable {
             [.localized("Check every"), .localized("Proxy")]
         case .extensions:
             [.localized("Extensions"), .localized("Look again")]
+        case .topUps:
+            [.localized("Top-ups"), .localized("You reported this")]
         case .account, .spend, .about, .integrations:
             []
         }

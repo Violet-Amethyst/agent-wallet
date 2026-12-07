@@ -235,11 +235,13 @@ final class FloatingPanelController {
             // account, so indexing the rail by account count aims the click at
             // the wrong ring from the split onwards.
             let slots = RailSlot.rail(
-                for: settings.shownAccounts,
+                for: settings.railAccounts,
                 isSplit: settings.isSplit,
-                groups: { RailSlot.modelGroups(of: store.usage(for: $0)) }
+                groups: { RailSlot.modelGroups(of: store.usage(for: $0)) },
+                shown: settings.shownModelGroups(for:)
             )
             let isMoney: (RailSlot) -> Bool = { store.usage(for: $0.account).isMoney }
+            let isReported: (RailSlot) -> Bool = { $0.account.provider == .purse }
             let quotaCount = slots.filter { !isMoney($0) }.count
             let moneyCount = slots.filter { isMoney($0) }.count
             let railSize = DockLayout.size(quotaCount: quotaCount, moneyCount: moneyCount, on: placement.edge.axis, docked: placement.isDocked)
@@ -267,6 +269,7 @@ final class FloatingPanelController {
                 edge: placement.edge,
                 slots: slots,
                 isMoney: isMoney,
+                isReported: isReported,
                 railTop: placement.railTop,
                 railLeading: placement.railLeading,
                 docked: placement.isDocked
@@ -419,9 +422,10 @@ final class FloatingPanelController {
         usage: (AccountKey) -> ProviderUsage
     ) -> Int {
         RailSlot.rail(
-            for: settings.shownAccounts,
+            for: settings.railAccounts,
             isSplit: settings.isSplit,
-            groups: { RailSlot.modelGroups(of: usage($0)) }
+            groups: { RailSlot.modelGroups(of: usage($0)) },
+            shown: settings.shownModelGroups(for:)
         ).count
     }
 
@@ -430,9 +434,10 @@ final class FloatingPanelController {
         usage: (AccountKey) -> ProviderUsage
     ) -> (quota: Int, money: Int) {
         let slots = RailSlot.rail(
-            for: settings.shownAccounts,
+            for: settings.railAccounts,
             isSplit: settings.isSplit,
-            groups: { RailSlot.modelGroups(of: usage($0)) }
+            groups: { RailSlot.modelGroups(of: usage($0)) },
+            shown: settings.shownModelGroups(for:)
         )
         let money = slots.filter { usage($0.account).isMoney }.count
         let quota = slots.count - money

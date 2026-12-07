@@ -375,6 +375,7 @@
 "Finds it in the browser you signed in with." = "로그인할 때 쓴 브라우저에서 찾습니다.";
 "Read" = "읽기";
 "No browser cookie store was found." = "브라우저의 쿠키 저장소를 찾지 못했습니다.";
+"macOS didn't allow Pulse to read %@'s cookies. In System Settings › Privacy & Security › Full Disk Access, turn on Pulse (if it is already on, remove it and add it again), then quit and reopen Pulse." = "macOS가 Pulse의 %@ 쿠키 읽기를 허용하지 않았습니다. 시스템 설정 › 개인정보 보호 및 보안 › 전체 디스크 접근 권한에서 Pulse를 켜십시오(이미 켜져 있으면 제거한 뒤 다시 추가하십시오). 그런 다음 Pulse를 종료하고 다시 여십시오.";
 "No Chromium browser was found." = "Chromium 계열 브라우저를 찾지 못했습니다.";
 "No Devin session found. Sign in at app.devin.ai first." = "Devin 세션을 찾지 못했습니다. 먼저 app.devin.ai에서 로그인하십시오.";
 "Token and organization" = "토큰과 조직";
@@ -519,7 +520,10 @@
 
 /* Splitting one account's rail ring into one per model group */
 "A ring for each model group" = "모델 그룹마다 링 하나";
-"Gemini and the third-party models draw on separate allowances. One ring can only follow the busier of the two." = "Gemini와 서드파티 모델은 서로 다른 허용량을 씁니다. 링이 하나면 둘 중 많이 쓰는 쪽만 따라갈 수 있습니다.";
+"Antigravity's model groups draw on separate allowances. Turn this on to put each group, including Gemini 4 Argon, on its own ring." = "Antigravity의 모델 그룹은 각각 별도의 한도를 사용합니다. 켜면 Gemini 4 Argon을 포함한 각 그룹이 자기 링을 가집니다.";
+"Ring for %@" = "%@ 링";
+"Shown on the panel." = "패널에 표시합니다.";
+"Not shown on the panel." = "패널에 표시하지 않습니다.";
 "%@ didn't answer, so there is nothing to chart yet. Try again in a moment." = "%@이(가) 응답하지 않아 아직 그릴 수 없습니다. 잠시 후 다시 시도하십시오.";
 "Add a key above and Pulse can read this account's history." = "위에 키를 입력하면 Pulse가 이 계정의 기록을 읽을 수 있습니다.";
 "This account is switched off, so Pulse hasn't asked for its history." = "이 계정이 꺼져 있어 Pulse가 기록을 가져오지 않았습니다.";
@@ -1304,3 +1308,10 @@
 "Sign in to xAI Console in your browser, or add a Management Key in Settings." = "브라우저에서 xAI Console에 로그인하거나 설정에서 관리 키를 추가하세요.";
 "Subscription cycle" = "구독 주기";
 "Requests" = "요청 수";
+
+/* Reported balances */
+"Top-ups" = "충전";
+"You reported this" = "직접 보고한 잔액";
+"These figures are what you reported. Pulse has not read them from the service." = "이 금액은 직접 보고한 것입니다. Pulse가 서비스에서 읽어 온 값이 아닙니다.";
+"No top-ups yet." = "아직 충전 잔액이 없습니다.";
+"Top-up size" = "충전 단위";

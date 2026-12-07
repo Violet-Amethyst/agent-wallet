@@ -84,7 +84,7 @@ The former single General pane is split by subject (`SettingsPane`). Panel and A
 
 - **Time ring direction** follows **Time until reset** and is disabled while the clock is off: a two-way menu, elapsed (the default, so existing installations do not reverse) or remaining (starts full, empties toward reset). It changes only the neutral outer arc, independently of **Show what's left**, which controls the coloured ring and its figure. [rings-and-surface.md](rings-and-surface.md#window-clock-arc)
 - **Turn red at** (`AppSettings.warningThreshold`, 60–90%) moves only the amber→red step; spent is the provider's word and red whatever the picker says, which its subtitle states. The picker keeps its localized title for accessibility although the row supplies the visible label.
-- **Alert colour when docked** (`AppSettings.dockShowsAlertColor`, on by default) closes the Rings group. It gates only `FloatingUsagePanelContent.alertTint` — the collapsed sliver's colour, or at a physical notch the thin edge below the housing; the rings are unaffected. [rings-and-surface.md](rings-and-surface.md#colour-and-spent)
+- **Alert colour when docked** (`AppSettings.dockShowsAlertColor`, off by default) closes the Rings group. It gates only `FloatingUsagePanelContent.alertTint` — the collapsed sliver's colour, or at a physical notch the thin edge below the housing; the rings are unaffected. [rings-and-surface.md](rings-and-surface.md#colour-and-spent)
 
 ### Position and behavior: Order
 

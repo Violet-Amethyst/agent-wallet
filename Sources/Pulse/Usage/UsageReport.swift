@@ -27,14 +27,30 @@ enum UsageReport {
         // plain way across for a command that does one thing and exits; the
         // alternative is `dispatchMain()`, which never returns and would have
         // to be unwound with `exit` from inside the task anyway.
-        let rail = AppSettings.storedRail()
+        let purse = PurseLedger.load()
+        var rail = AppSettings.storedRail()
+        var labels = rail.labels
+        let added = purse.filter { entry in !rail.accounts.contains(entry.account) }
+        for entry in added {
+            labels[entry.account.id] = entry.name
+        }
+        rail = AppSettings.StoredRail(
+            accounts: rail.accounts + added.map(\.account),
+            labels: labels,
+            pinnedWindows: rail.pinnedWindows
+        )
         let readings = UnsafeBox<[String: ProviderUsage]>([:])
         let done = DispatchSemaphore(value: 0)
+        let accounts = rail.accounts
+        let reported = purse
 
         Task {
             var found: [String: ProviderUsage] = [:]
-            for account in rail.accounts {
+            for account in accounts {
                 found[account.id] = await UsageCache.shared.lastReading(for: account)
+            }
+            for entry in reported {
+                found[entry.account.id] = entry.reading()
             }
             readings.value = found
             done.signal()
