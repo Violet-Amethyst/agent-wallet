@@ -4,28 +4,23 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    /// Not private: the status-item menu reads the language from it so the
-    /// menu rebuilds when the language changes.
+    /// Not private: the status-item menu rebuilds when the language changes.
     let settings: AppSettings
-    /// Not private for the same reason: the status-item menu shows a newer
-    /// version when there is one.
+    /// Not private: the status-item menu shows a newer version.
     let update = AppUpdate()
     private let placement = PanelPlacement.restored()
-    /// Not private: the settings pane shows what the system says about
-    /// permission, which is not the same as what the switches say.
+    /// Not private: the settings pane shows the system's permission state,
+    /// which differs from what the switches say.
     private(set) lazy var alerts = UsageAlerts(settings: settings)
-    /// Not private for the same reason: the settings pane is the only place
-    /// that can report a combination the window server refused.
+    /// Not private: the settings pane reports a combination the window server
+    /// refused.
     let shortcuts = GlobalShortcutMonitor()
     private lazy var store = UsageStore(settings: settings, alerts: alerts, elsewhere: .shared)
-    /// Reads Token spend in the background while it is on.
     private lazy var spendWarmer = SpendWarmer(settings: settings)
-    /// The day's exchange rates, while a currency other than the dollar is chosen.
     private lazy var rateKeeper = ExchangeRateKeeper(settings: settings)
     /// Which tab the menu bar's menu last had open, kept between openings.
     private let dashboard = MenuDashboardModel()
-    /// Starts usage windows after they reset, for the providers switched on.
-    private lazy var primer = WindowPrimer(store: store, settings: settings)
+    private lazy var primer = WindowPrimer(store: store, settings: settings, alerts: alerts)
     /// Bumped on every redraw of the status item. A tracking closure re-arms
     /// only while it still holds the latest, so the chain started by each
     /// settings change replaces the one before instead of running beside it.
@@ -51,12 +46,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var settingsWindow: SettingsWindowController?
     private var recapWindow: RecapWindowController?
+    private var updateMessageWindow: UpdateMessageWindowController?
     /// One owner of the Dock icon for every window Pulse opens.
     private lazy var dock = DockPresence(settings: settings)
     /// "Your September recap is ready", when it is switched on.
     private lazy var recapNotice = RecapNotice(settings: settings, alerts: alerts)
     private var providerSetupWindow: ProviderSetupWindowController?
     private var preparedClaude = false
+    /// Midnight and waking, which count a day of use for `StarRequest`.
+    private var dayObservers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.setActivationPolicy(.accessory)
@@ -65,20 +63,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.updateMenuBarItem()
         }
 
-        // **Writing to a pipe whose far end has closed raises SIGPIPE, whose
-        // default is to kill the process.** Pulse writes to one: the Codex
-        // helper's standard input. So that helper exiting — crashing, being
-        // killed with the terminal it was started from, the user quitting
-        // Codex — took Pulse down with it, with nothing in the log but
-        // "Terminated due to signal 13". Ignored here rather than in
-        // `CodexAppServer` because it is a property of the whole process, and
-        // because the failure it prevents is not local to the caller that
-        // happened to trigger it. The write then returns an error, which
-        // `CodexAppServer.write(_:to:)` reads as the helper being gone.
+        // Writing to a pipe whose far end has closed raises SIGPIPE, which kills
+        // the process by default. Pulse writes to the Codex helper's stdin, so
+        // the helper exiting took Pulse down with only "Terminated due to
+        // signal 13" in the log. The write now returns an error, which
+        // `CodexAppServer.write(_:to:)` reads as the helper being gone. Process-wide,
+        // so ignored here rather than in `CodexAppServer`.
         signal(SIGPIPE, SIG_IGN)
 
         // Caches whose format changed are invalidated by renaming the file;
-        // this takes the orphans away rather than leaving them on disk.
+        // this removes the orphans.
         PulseStorage.removeSupersededFiles()
 
         // A launch agent left over from a loose build has to be handed over
@@ -90,7 +84,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         LoginItem.applyDefaultOnFirstRun()
         LoginItem.repairPathIfNeeded()
 
-        // Daily at most, and only from a bundle — see `AppUpdate`.
         update.checkIfDue()
         rateKeeper.start()
 
@@ -124,6 +117,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         restoreMenuBarEntryPointIfNeeded()
         updateMenuBarItem()
 
+        showUpdateMessageIfDue()
+        countDaysOfUse()
+
         if settings.needsProviderSelection {
             showProviderSelection(providers: Set(Provider.builtIn), isInitial: true)
         } else {
@@ -142,6 +138,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return .terminateCancel
     }
 
+    /// A day Pulse runs is a day of use (`StarRequest`): today, and each day
+    /// a Mac left running reaches midnight or wakes into.
+    private func countDaysOfUse() {
+        StarRequest.noteActive()
+        dayObservers = [
+            NotificationCenter.default.addObserver(
+                forName: .NSCalendarDayChanged, object: nil, queue: .main
+            ) { _ in StarRequest.noteActive() },
+            NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+            ) { _ in StarRequest.noteActive() },
+        ]
+    }
+
+    /// The maintainer's note for this version, if it is due and there is one
+    /// to fetch. Off the launch path: nothing waits for GitHub to answer.
+    private func showUpdateMessageIfDue() {
+        guard let version = UpdateMessage.due() else { return }
+        Task { [weak self] in
+            guard let paragraphs = await UpdateMessage.fetch(version: version), let self else { return }
+            let window = UpdateMessageWindowController(version: version, paragraphs: paragraphs) {
+                UpdateMessage.dismiss(version)
+            }
+            self.updateMessageWindow = window
+            window.show()
+        }
+    }
+
     private func showProviderSelection(providers: Set<Provider>, isInitial: Bool) {
         let window = ProviderSetupWindowController(settings: settings, providers: providers, isInitial: isInitial)
         providerSetupWindow = window
@@ -153,6 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Settings has no title to re-read: it is the open pane's name,
         // SwiftUI's, and the view is rebuilt in the new language.
         recapWindow?.refreshTitle()
+        updateMessageWindow?.refreshTitle()
         providerSetupWindow?.refreshTitle()
         guard !settings.needsProviderSelection else { return }
         if panelController == nil {
@@ -273,6 +298,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 )
                 : nil
             // The label inside too: renaming the account is a change to show.
+            // So is an extension's icon changing on a rescan; reading it here
+            // is what subscribes to that.
+            _ = reading.flatMap { settings.extensionIcons.image(for: $0.account) }
             return (reading, settings.showsRemaining, settings.menuBarStyle,
                     reading.map { settings.label(for: $0.account) })
         } onChange: { [weak self] in
@@ -282,7 +310,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        MenuBarReading.draw(reading, remaining: remaining, style: style, label: label, on: button)
+        MenuBarReading.draw(reading, remaining: remaining, style: style, label: label,
+                            icons: settings.extensionIcons, on: button)
     }
 
     /// An accessory app has no Dock icon. When the panel is also hidden, a
@@ -348,7 +377,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let hosting, hosting.frame.size != size else { return }
                 hosting.setFrameSize(size)
             }
-        ))
+        ).environment(\.extensionIcons, settings.extensionIcons))
         hosting.setFrameSize(hosting.fittingSize)
         item.view = hosting
         menu.addItem(item)

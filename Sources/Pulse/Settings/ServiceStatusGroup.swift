@@ -14,6 +14,9 @@ import SwiftUI
 /// can't be read says so, rather than leaving rows to read as healthy.
 struct ServiceStatusGroup: View {
     let page: StatusPage
+    /// A reading to show without asking the page: the README's picture, drawn
+    /// from made-up rows. Nil in the app.
+    var sample: ServiceStatus?
 
     @State private var status: ServiceStatus?
     @State private var isReading = true
@@ -21,6 +24,18 @@ struct ServiceStatusGroup: View {
     @State private var failure: String?
     /// Bumped by Refresh, which reads again at once.
     @State private var refreshes = 0
+    /// Folded by default (2026-12-03, the user's call): one row with the
+    /// worst state of the provider's components; the components, their days
+    /// and the page's buttons open under it.
+    @State private var expanded = false
+
+    init(page: StatusPage, sample: ServiceStatus? = nil, expanded: Bool = false) {
+        self.page = page
+        self.sample = sample
+        _status = State(initialValue: sample)
+        _isReading = State(initialValue: sample == nil)
+        _expanded = State(initialValue: expanded)
+    }
 
     private struct Trigger: Hashable {
         let page: StatusPage
@@ -31,9 +46,14 @@ struct ServiceStatusGroup: View {
         VStack(alignment: .leading, spacing: 8) {
             SettingsGroup(String.localized("Service status")) {
                 if let status {
-                    ForEach(Array(status.components.enumerated()), id: \.element.id) { index, component in
-                        if index > 0 { SettingsRowDivider() }
-                        ServiceStatusRow(component: component, palette: StatusPalette(page))
+                    summary(status)
+                    if expanded {
+                        ForEach(Array(status.components.enumerated()), id: \.element.id) { _, component in
+                            SettingsRowDivider()
+                            ServiceStatusRow(component: component, palette: StatusPalette(page))
+                        }
+                        SettingsRowDivider()
+                        pageRow
                     }
                 } else if isReading {
                     SettingsRow(String.localized("Checking…")) {
@@ -41,29 +61,8 @@ struct ServiceStatusGroup: View {
                     }
                 } else {
                     SettingsRow(String.localized("Couldn't read the status page."), subtitle: failure) { EmptyView() }
-                }
-
-                SettingsRowDivider()
-
-                SettingsRow(String.localized("Status page"), subtitle: page.host) {
-                    HStack(spacing: 8) {
-                        // Reads again now, rather than at the next five-minute
-                        // turn; the rows already shown stay until it answers.
-                        Button {
-                            refreshes += 1
-                        } label: {
-                            if isReading, status != nil {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Text(localized: "Refresh")
-                            }
-                        }
-                        .disabled(isReading)
-
-                        Button(String.localized("Open")) {
-                            NSWorkspace.shared.open(page.address)
-                        }
-                    }
+                    SettingsRowDivider()
+                    pageRow
                 }
             }
 
@@ -78,7 +77,7 @@ struct ServiceStatusGroup: View {
         // the rows with "couldn't read" and why, rather than leaving old ones
         // to pass for current.
         .task(id: Trigger(page: page, refreshes: refreshes)) {
-            while !Task.isCancelled {
+            while sample == nil, !Task.isCancelled {
                 isReading = true
                 let (read, replies) = await ResponseLog.capturing { await ServiceStatus.read(page) }
                 guard !Task.isCancelled else { return }
@@ -92,6 +91,56 @@ struct ServiceStatusGroup: View {
         .onChange(of: page) {
             status = nil
             failure = nil
+        }
+    }
+
+    /// The folded group's one row: the worst state among the components, in
+    /// the page's colour, and the chevron. A button, as Connection
+    /// diagnostics' row is, so keys and VoiceOver reach it.
+    private func summary(_ status: ServiceStatus) -> some View {
+        let worst = status.components.map(\.state).max { $0.severity < $1.severity }
+        return Button {
+            withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+        } label: {
+            SettingsRow(String.localized("Current status")) {
+                HStack(spacing: 10) {
+                    if let worst {
+                        Text(worst.title)
+                            .font(.system(size: 12))
+                            .foregroundStyle(StatusPalette(page).colour(for: worst))
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(expanded ? String.localized("Expanded") : String.localized("Collapsed"))
+    }
+
+    private var pageRow: some View {
+        SettingsRow(String.localized("Status page"), subtitle: page.host) {
+            HStack(spacing: 8) {
+                // Reads again now, rather than at the next five-minute
+                // turn; the rows already shown stay until it answers.
+                Button {
+                    refreshes += 1
+                } label: {
+                    if isReading, status != nil {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text(localized: "Refresh")
+                    }
+                }
+                .disabled(isReading)
+
+                Button(String.localized("Open")) {
+                    NSWorkspace.shared.open(page.address)
+                }
+            }
         }
     }
 }

@@ -21,12 +21,12 @@ extension ProviderProfile {
     static let zoomMate = ProviderProfile(
         displayName: "ZoomMate",
         iconResource: "extension",
+        brandColour: 0x0B5CFF,
         credential: .sessionCookie(host: "zoom.us", cookies: ZoomMateUsageService.cookies),
         accessDescription: {
             .localized("Uses a browser session you import in Settings. Importing may ask for browser Keychain access.")
         },
         spendingIsWatchedLocally: false,
-        brandColor: 0x0B5CFF,
         setupSlug: "zoommate",
         fetch: { await ZoomMateUsageService.fetch($0) }
     )
@@ -121,8 +121,6 @@ enum ZoomMateUsageService {
         return URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
     }
 
-    // MARK: - Reading the replies
-
     private struct Login: Decodable {
         struct Payload: Decodable { let nak: String? }
 
@@ -199,7 +197,10 @@ enum ZoomMateUsageService {
             resetsAt: end,
             reportsLength: stated != nil,
             // Past the cap is only the end if overage isn't allowed.
-            isExhausted: status.isQuotaAvailable == false || (fraction >= 1 && status.allowOverage != true)
+            isExhausted: status.isQuotaAvailable == false || (fraction >= 1 && status.allowOverage != true),
+            // Either flag stated makes that ZoomMate's verdict: past the cap
+            // with overage allowed is full, not spent.
+            reportsExhaustion: status.isQuotaAvailable != nil || status.allowOverage != nil
         )
         return context.reading([window], at: now)
     }

@@ -29,7 +29,7 @@ extension ProviderProfile {
         accessDescription: { .localized("Reads the Nous Portal login Hermes Agent saved in ~/.hermes. No Keychain prompt.") },
         soleRoute: {
             (String.localized("Hermes Agent's login"),
-             String.localized("Uses the login Hermes Agent already saved. Pulse never renews it."))
+             String.localized("Uses the login Hermes Agent already saved."))
         },
         reportsSpendableBalance: true,
         spendingIsWatchedLocally: false,
@@ -70,8 +70,6 @@ enum NousPortalUsageService {
             return reading(from: data, context: context, now: now)
         }
     }
-
-    // MARK: - Hermes's saved login
 
     struct StoredLogin: Equatable {
         let token: String
@@ -134,7 +132,6 @@ enum NousPortalUsageService {
         )
     }
 
-    /// The portal Hermes stored, only if it is Nous's own and over https.
     static func trustedPortal(_ raw: String?) -> URL? {
         guard var text = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
         while text.hasSuffix("/") { text.removeLast() }
@@ -160,8 +157,6 @@ enum NousPortalUsageService {
         else { return nil }
         return Date(timeIntervalSince1970: exp)
     }
-
-    // MARK: - Reading the reply
 
     /// A money field: a finite number, or a decimal written as a string.
     /// Missing is nil; anything else is a reply that can't be trusted.

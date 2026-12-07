@@ -32,7 +32,6 @@ import Foundation
 /// than a native log; `reportsTokenCounts` says whether a token figure from it
 /// is a measurement. Neither is inferred from the other.
 enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
-    // MARK: - The seven readers verified on a real machine
 
     case claudeCode
     case codex
@@ -41,8 +40,6 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case grok
     case kimiCLI
     case devinCLI
-
-    // MARK: - Group A: session-log readers
 
     case pi
     case omp
@@ -55,8 +52,6 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case droid
     case openClaw
 
-    // MARK: - Group B: editor-log readers
-
     case rooCode
     case kiloCode
     case cline
@@ -66,8 +61,6 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case commandCode
     case openCodeReview
     case zcode
-
-    // MARK: - Group C: database readers
 
     case hermes
     case goose
@@ -79,8 +72,6 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case antigravityIDE
     case micode
     case devinDesktop
-
-    // MARK: - Group D: structured-log readers
 
     case mux
     case codebuff
@@ -94,16 +85,12 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     case lmStudio
     case reasonix
 
-    // MARK: - Group E: explicit local exports and captures
-
     case cursor
     case antigravity
     case trae
     case warp
     case hindsight
     case mcode
-
-    // MARK: - Group F: Copilot
 
     case copilot
 
@@ -297,6 +284,7 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
         case .openCode, .openCodeReview: "opencode-go"
         case .kiloCLI, .kiloCode: "kilo"
         case .cline: "cline-pass"
+        case .commandCode: "commandcode"
         default: nil
         }
     }
@@ -418,6 +406,20 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Whether the agent's reader emits records with no provider field a
+    /// filtered view could select on.
+    ///
+    /// The seven readers that predate the catalogue keep their own store
+    /// readers, and Devin Desktop's events carry no provider either, so a
+    /// `provider:` read over any of them returns empty rather than its whole
+    /// store under another provider's name.
+    var isLegacy: Bool {
+        switch self {
+        case .claudeCode, .codex, .openCode, .kiloCLI, .grok, .kimiCLI, .devinCLI, .devinDesktop: true
+        default: false
+        }
+    }
+
     private static var home: URL { URL(fileURLWithPath: NSHomeDirectory()) }
 
     private static var environment: [String: String] { ProcessInfo.processInfo.environment }
@@ -430,9 +432,11 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
     /// belongs to. `home` and `environment` are injected rather than read, so a
     /// test never touches the machine it runs on.
     ///
-    /// The seven legacy agents keep the exact home-relative paths they have
-    /// always used and do not honour an environment override; the rest are
-    /// resolved by their family, which does.
+    /// The seven agents that predate the catalogue keep the exact
+    /// home-relative paths they have always used and do not honour an
+    /// environment override, except Kimi Code's store beside the Kimi CLI's,
+    /// which honours `KIMI_CODE_HOME`; the rest are resolved by their family,
+    /// which does.
     func inputs(home: URL, environment: [String: String]) -> [URL] {
         guard !Task.isCancelled else { return [] }
         return switch self {
@@ -442,7 +446,13 @@ enum SpendAgent: String, CaseIterable, Identifiable, Sendable {
         case .openCode: [home.appending(path: ".local/share/opencode/opencode.db")]
         case .kiloCLI: [home.appending(path: ".local/share/kilo/kilo.db")]
         case .grok: [home.appending(path: ".grok/sessions")]
-        case .kimiCLI: [home.appending(path: ".kimi/sessions")]
+        // Kimi Code took over from the Kimi CLI and keeps its own store;
+        // `KimiCLIStore` reads both, and counts a request found in both once.
+        case .kimiCLI: [
+            home.appending(path: ".kimi/sessions"),
+            (StructuredLogSupport.directory(environment, "KIMI_CODE_HOME") ?? home.appending(path: ".kimi-code"))
+                .appending(path: "sessions"),
+        ]
         case .devinCLI: [home.appending(path: ".local/share/devin/cli/sessions.db")]
         // Every other case is a catalog client, routed by its canonical id.
         default: AgentRecordReaders.inputs(client: sourceID, home: home, environment: environment)

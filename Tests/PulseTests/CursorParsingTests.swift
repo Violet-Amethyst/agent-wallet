@@ -35,8 +35,6 @@ struct CursorParsingTests {
         Money.reported(amount, code: "USD")
     }
 
-    // MARK: - The two pools
-
     @Test("A normal reply becomes the two model pools, the plan name, and the balance")
     func normalReply() throws {
         let reply = try Self.reply("cursor-normal")
@@ -63,12 +61,9 @@ struct CursorParsingTests {
         #expect(abs(windows[0].usedFraction - 0.000267) < 0.000_000_1)
         #expect(abs(windows[1].usedFraction - 0.0005) < 0.000_000_1)
         // Both are non-zero, so `UsageWindow.percentText`'s "some is never 0%"
-        // rule rounds up to 1% for display — a different provider's own rule,
-        // not this file's, but worth confirming the tiny fraction survives it.
+        // rule rounds up to 1% for display.
         #expect(windows[0].percentText == "1%")
     }
-
-    // MARK: - On-demand spend
 
     @Test("On-demand spend is a third window only once the account has turned it on")
     func onDemandIsAThirdWindowWhenEnabled() throws {
@@ -89,8 +84,6 @@ struct CursorParsingTests {
         #expect(!windows.contains { $0.id == "onDemand" })
     }
 
-    // MARK: - The fallback
-
     /// **A different denominator.** With no pools reported at all, the only
     /// figure left is the plan's cash value, so that becomes the one window
     /// there is — never added beside the pools, which would read as a third,
@@ -105,8 +98,6 @@ struct CursorParsingTests {
         #expect(!windows[0].reportsLength)
     }
 
-    // MARK: - Team accounts
-
     @Test("A team account's pooled/onDemand pair stands in for the individual one")
     func teamAccountSubstitution() throws {
         let reply = try Self.reply("cursor-team")
@@ -119,8 +110,6 @@ struct CursorParsingTests {
         #expect(CursorUsageService.remaining(reply) == Self.dollars(70))
     }
 
-    // MARK: - Nothing reported
-
     @Test("Missing pools and missing plan money draw nothing, never a zero")
     func missingFieldsDrawNothing() throws {
         let reply = try Self.reply("cursor-missing-fields")
@@ -129,8 +118,6 @@ struct CursorParsingTests {
         #expect(CursorUsageService.planName(reply.membershipType) == nil)
         #expect(CursorUsageService.remaining(reply) == nil)
     }
-
-    // MARK: - Exhausted
 
     @Test("A pool at or over 100% is exhausted; one at 0 is not")
     func exhaustedPool() throws {
@@ -142,8 +129,6 @@ struct CursorParsingTests {
         #expect(!windows[1].isExhausted)
     }
 
-    // MARK: - Plan names
-
     @Test("An unfamiliar plan name is tidied and passed through, never blanked")
     func planNameMapping() {
         #expect(CursorUsageService.planName("pro_plus") == "Pro+")
@@ -152,8 +137,6 @@ struct CursorParsingTests {
         #expect(CursorUsageService.planName("") == nil)
         #expect(CursorUsageService.planName(nil) == nil)
     }
-
-    // MARK: - A weekly plan
 
     private static func planInfo(_ name: String) throws -> CursorUsageService.PlanInfoReply.PlanInfo {
         let reply = try JSONDecoder().decode(CursorUsageService.PlanInfoReply.self, from: try fixture(name))
@@ -215,8 +198,6 @@ struct CursorParsingTests {
         #expect(windows.isEmpty)
     }
 
-    // MARK: - Unreadable reply
-
     /// The same decode `fetch()` relies on: a reply that fails to parse at
     /// all becomes `.unreadableReply` there. The HTTP status mapping (401 /
     /// 403 / 429 / other) lives in the private `read`, alongside the request,
@@ -227,5 +208,63 @@ struct CursorParsingTests {
         #expect(throws: (any Error).self) {
             try JSONDecoder().decode(CursorUsageService.Reply.self, from: Data("not json at all".utf8))
         }
+    }
+
+    // The cycle's stated length (#111).
+
+    private static func summary(start: String?, end: String?) throws -> CursorUsageService.Reply {
+        var fields: [String: Any] = [
+            "membershipType": "pro",
+            "individualUsage": [
+                "plan": ["enabled": true, "used": 500, "limit": 2000, "remaining": 1500,
+                         "autoPercentUsed": 10, "apiPercentUsed": 2],
+                "onDemand": ["enabled": true, "used": 350, "limit": 1000, "remaining": 650],
+            ],
+        ]
+        if let start { fields["billingCycleStart"] = start }
+        if let end { fields["billingCycleEnd"] = end }
+        let data = try JSONSerialization.data(withJSONObject: fields)
+        return try JSONDecoder().decode(CursorUsageService.Reply.self, from: data)
+    }
+
+    @Test("Both cycle ends give every window the cycle's real length")
+    func bothEndsGiveTheLength() throws {
+        let windows = CursorUsageService.windows(from: try Self.summary(
+            start: "2026-10-01T00:00:00.000Z", end: "2026-11-01T00:00:00.000Z"
+        ))
+        #expect(windows.map(\.id) == ["cursorModels", "otherModels", "onDemand"])
+        // October has 31 days: the length is the stamps', not a flat thirty.
+        #expect(windows.allSatisfy { $0.windowSeconds == 31 * 86_400 })
+        #expect(windows.allSatisfy { $0.reportsLength })
+        #expect(windows.allSatisfy { $0.resetsAt == Date(timeIntervalSince1970: 1_793_491_200) })
+
+        // Ten of thirty-one days gone is the clock's fraction.
+        let tenDaysIn = Date(timeIntervalSince1970: 1_793_491_200 - 21 * 86_400)
+        let elapsed = try #require(windows[0].elapsedFraction(at: tenDaysIn))
+        #expect(abs(elapsed - 10.0 / 31.0) < 0.000_001)
+    }
+
+    @Test("Without both cycle ends the thirty days stay a sort key")
+    func oneEndKeepsTheSortKey() throws {
+        for reply in [
+            try Self.summary(start: nil, end: "2026-11-01T00:00:00.000Z"),
+            try Self.summary(start: "2026-10-01T00:00:00.000Z", end: nil),
+            // An end before its start is not a length either.
+            try Self.summary(start: "2026-11-01T00:00:00.000Z", end: "2026-10-01T00:00:00.000Z"),
+        ] {
+            let windows = CursorUsageService.windows(from: reply)
+            #expect(windows.count == 3)
+            #expect(windows.allSatisfy { $0.windowSeconds == 30 * 86_400 })
+            #expect(windows.allSatisfy { !$0.reportsLength })
+            #expect(windows.allSatisfy { $0.elapsedFraction(at: Date()) == nil })
+        }
+    }
+
+    @Test("The plan-money fallback takes the stated length too")
+    func moneyFallbackTakesTheLength() throws {
+        let windows = CursorUsageService.windows(from: try Self.reply("cursor-enterprise-overall"))
+        let plan = try #require(windows.first { $0.id == "plan" })
+        #expect(plan.windowSeconds == 31 * 86_400)
+        #expect(plan.reportsLength)
     }
 }

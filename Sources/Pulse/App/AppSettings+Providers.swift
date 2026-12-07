@@ -14,8 +14,10 @@ extension AppSettings.Key {
     static let qoderSite = "settings.qoderSite"
     static let qoderShowsParts = "settings.qoderShowsParts"
     static let qoderShowsAmounts = "settings.qoderShowsAmounts"
+    static let copilotShowsAmounts = "settings.copilotShowsAmounts"
     static let stepFunSite = "settings.stepFunSite"
     static let minimaxSite = "settings.minimaxSite"
+    static let profileSites = "settings.profileSites"
     static let serverAddresses = "settings.serverAddresses"
     static let showsCodexResetCredits = "settings.showsCodexResetCredits"
     static let balanceBases = "settings.balanceBases"
@@ -84,6 +86,11 @@ extension AppSettings {
         defaults.set(qoderShowsAmounts, forKey: Key.qoderShowsAmounts)
     }
 
+    func copilotShowsAmountsChanged(from old: Bool) {
+        guard copilotShowsAmounts != old else { return }
+        defaults.set(copilotShowsAmounts, forKey: Key.copilotShowsAmounts)
+    }
+
     /// Through `onChange`: the store reloads its keys there, and the chosen
     /// site's key is a different one (`keySlot(for:)`).
     func minimaxSiteChanged(from old: MiniMaxSite) {
@@ -93,16 +100,40 @@ extension AppSettings {
     }
 
     /// Where a provider's key is kept beside its own entry, for a provider
-    /// whose key depends on a setting: MiniMax's, one per site. Nil for every
-    /// other provider, which keeps one key.
+    /// whose key depends on a setting: MiniMax's, one per site, and a
+    /// profiled provider's with `sites`, one session per site
+    /// (`ProviderProfile.Site.keySlot`). Nil for every other provider, which
+    /// keeps one key.
     func keySlot(for provider: Provider) -> String? {
-        provider == .minimax ? minimaxSite.keySlot : nil
+        if provider == .minimax { return minimaxSite.keySlot }
+        return profileSite(for: provider)?.keySlot
     }
 
     func stepFunSiteChanged(from old: StepFunSite) {
         guard stepFunSite != old else { return }
         defaults.set(stepFunSite.rawValue, forKey: Key.stepFunSite)
         onChange?()
+    }
+
+    /// Through `onChange`, like MiniMax's: the store reloads its keys there,
+    /// and the chosen site's session is kept apart (`keySlot(for:)`).
+    func profileSitesChanged(from old: [String: String]) {
+        guard profileSites != old else { return }
+        defaults.set(profileSites, forKey: Key.profileSites)
+        onChange?()
+    }
+
+    /// The site a profiled provider is on: the one chosen, else its first.
+    /// Nil for a provider with no sites.
+    func profileSite(for provider: Provider) -> ProviderProfile.Site? {
+        guard let sites = provider.profile?.sites, let first = sites.first else { return nil }
+        return sites.first { $0.id == profileSites[provider.rawValue] } ?? first
+    }
+
+    func setProfileSite(_ site: ProviderProfile.Site, for provider: Provider) {
+        var updated = profileSites
+        updated[provider.rawValue] = site.id
+        profileSites = updated
     }
 
     func serverAddressesChanged(from old: [String: String]) {
@@ -153,8 +184,6 @@ extension AppSettings {
         onChange?()
     }
 
-    // MARK: - Stored directly, for readers without an `AppSettings`
-
     /// The same choice read straight from the defaults, for a reader off the
     /// main actor (the detailed card's DeepSeek history, whose money follows it).
     nonisolated static var storedDeepSeekCurrency: String? {
@@ -174,8 +203,6 @@ extension AppSettings {
     }
 
     static var networkProxyDefaultsKey: String { Key.networkProxy }
-
-    // MARK: - Per-account accessors
 
     /// A stored route the provider doesn't offer resolves to `.automatic`
     /// rather than being handed on. Routes are keyed by account and providers

@@ -44,7 +44,7 @@ extension UsageWindow {
             previous.map { new.timeIntervalSince($0) > 60 } ?? false
         } ?? false
         switch kind {
-        case .credits, .sharedCredits, .planCredits, .dedicatedCredits: return movedOn
+        case .credits, .sharedCredits, .planCredits, .dedicatedCredits, .rewardCredits: return movedOn
         default: break
         }
         return movedOn || fraction - usedFraction >= 0.4
@@ -109,12 +109,21 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         /// with on the card.
         case planCredits
         case dedicatedCredits
+        /// The part of a credit allowance a platform gave away rather than
+        /// sold — WorkBuddy's 平台奖励积分 — reported beside the total it is
+        /// already inside. Granted piecemeal and **lapsing grant by grant**
+        /// rather than resetting, so it carries an expiry (`nextExpiry`) and
+        /// no reset. Its own kind so the card never reads it as a second
+        /// allowance to add to the first.
+        case rewardCredits
         case other(seconds: Int)
     }
 
     /// Stable across refreshes, so SwiftUI keeps a row's identity while its
     /// numbers change.
     let id: String
+    /// Provider-reported grant identity, separate from the stable row and any reset date.
+    var cycleID: String?
     let kind: Kind
     /// The model this limit is scoped to, when the provider scopes it to one.
     /// A product name, so it is never translated.
@@ -257,11 +266,14 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         reportsLength: Bool = true,
         estimate: Estimate? = nil,
         isExhausted: Bool = false,
+        reportsExhaustion: Bool = false,
         nextExpiry: Expiry? = nil,
         amounts: Amounts? = nil,
-        label: String? = nil
+        label: String? = nil,
+        cycleID: String? = nil
     ) {
         self.id = id
+        self.cycleID = cycleID
         self.kind = kind
         self.scope = scope
         self.usedFraction = usedFraction
@@ -270,6 +282,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         self.reportsLength = reportsLength
         self.estimate = estimate
         self.isExhausted = isExhausted
+        self.reportsExhaustion = reportsExhaustion
         self.nextExpiry = nextExpiry
         self.amounts = amounts
         self.label = label
@@ -288,6 +301,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
+        cycleID = try container.decodeIfPresent(String.self, forKey: .cycleID)
         kind = try container.decode(Kind.self, forKey: .kind)
         scope = try container.decodeIfPresent(String.self, forKey: .scope)
         usedFraction = try container.decode(Double.self, forKey: .usedFraction)
@@ -295,6 +309,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         resetsAt = try container.decodeIfPresent(Date.self, forKey: .resetsAt)
         reportsLength = try container.decodeIfPresent(Bool.self, forKey: .reportsLength) ?? true
         isExhausted = try container.decodeIfPresent(Bool.self, forKey: .isExhausted) ?? false
+        reportsExhaustion = try container.decodeIfPresent(Bool.self, forKey: .reportsExhaustion) ?? false
         nextExpiry = try container.decodeIfPresent(Expiry.self, forKey: .nextExpiry)
         amounts = try container.decodeIfPresent(Amounts.self, forKey: .amounts)
         label = try container.decodeIfPresent(String.self, forKey: .label)
@@ -314,6 +329,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
+        try container.encodeIfPresent(cycleID, forKey: .cycleID)
         try container.encode(kind, forKey: .kind)
         try container.encodeIfPresent(scope, forKey: .scope)
         try container.encode(usedFraction, forKey: .usedFraction)
@@ -322,14 +338,15 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         try container.encode(reportsLength, forKey: .reportsLength)
         try container.encodeIfPresent(estimate, forKey: .estimate)
         try container.encode(isExhausted, forKey: .isExhausted)
+        if reportsExhaustion { try container.encode(true, forKey: .reportsExhaustion) }
         try container.encodeIfPresent(nextExpiry, forKey: .nextExpiry)
         try container.encodeIfPresent(amounts, forKey: .amounts)
         try container.encodeIfPresent(label, forKey: .label)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, scope, usedFraction, windowSeconds, resetsAt
-        case reportsLength, isExhausted, estimate, nextExpiry, amounts, label
+        case id, cycleID, kind, scope, usedFraction, windowSeconds, resetsAt
+        case reportsLength, isExhausted, reportsExhaustion, estimate, nextExpiry, amounts, label
         /// Written by 1.0.9 and earlier. Read, never written.
         case isEstimated
     }
@@ -347,6 +364,35 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
     /// past 100 on a spend limit, at which point the ring is already full and
     /// only this can say so.
     var isExhausted: Bool = false
+
+    /// Whether `isExhausted` is the provider's verdict **both ways**: false
+    /// then means "still usable", even at 100%.
+    ///
+    /// Most readers only ever set `isExhausted` to true, so false means "said
+    /// nothing" and a figure at 100% has always read as spent. Some providers
+    /// say otherwise: TrustedRouter's alert-only budget stops nothing,
+    /// Helmcode's bought packs carry on past the plan, and WorkBuddy's reward
+    /// credits are a part of an allowance that may still have room. Only a
+    /// reader that knows sets this; the default keeps 100% meaning spent.
+    var reportsExhaustion: Bool = false
+
+    /// Whether a figure at 100% may be read as spent when the provider has
+    /// not said so. Not for a reader that gives its own verdict
+    /// (`reportsExhaustion`), and not for money (`.balance`, `.topUp`): their
+    /// denominator is Pulse's observation, the reader's own figure or a pack
+    /// that moves when one is bought, and only the provider's flag may call
+    /// them spent.
+    var fullMeansSpent: Bool {
+        !reportsExhaustion && kind != .balance && kind != .topUp
+    }
+
+    /// Spent, as the ring, the card, the menu and the notifications read it:
+    /// the provider's word, or 100% where `fullMeansSpent` allows it. The
+    /// figure itself is never changed — a usable limit at 100% still shows
+    /// 100%, in the warning colour rather than the spent one.
+    var isSpent: Bool {
+        isExhausted || (fullMeansSpent && usedFraction >= 1)
+    }
 
     /// How much of this window has gone by, 0...1 — the other half of the
     /// reading the rail can show.
@@ -398,6 +444,7 @@ struct UsageWindow: Identifiable, Equatable, Codable, Sendable {
         case .sharedCredits: .localized("Team credits")
         case .planCredits: .localized("Plan credits")
         case .dedicatedCredits: .localized("Dedicated credits")
+        case .rewardCredits: .localized("Reward credits")
         // Days only when it is a whole number of them: rounded, 36 hours read
         // as a two-day limit. Never below an hour, which is the finest unit
         // anything here states.
@@ -715,6 +762,17 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
         case localLoginExpired
         /// It reads what its own app keeps on this Mac, and nothing is there.
         case localAppMissing
+        /// It asks its own app while the app runs, the app is not running,
+        /// and no browser session has been read to ask without it. Not
+        /// missing setup: a banked reading stands in until the app is back.
+        case localAppClosed
+        /// The route is pinned to its own app, and the app is not running.
+        /// A banked reading stands in, as for `localAppClosed`.
+        case localAppNotRunning
+        /// What its own app keeps on this Mac is there, but the app marked the
+        /// figures unknown or failed instead of writing them. Not a quota
+        /// without a size (`noLimitsReported`): nothing was stated at all.
+        case localQuotaUnsaved
         /// The service answered: this account has no plan with limits. An
         /// answer, not an outage.
         case noPlan
@@ -729,7 +787,7 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
             case .claudeSignInRequired: .localized("Sign in to Claude Code to see usage.")
             case .claudeLoginExpired: .localized("Claude Code's saved login expired. Use Claude Code, or connect the status line.")
             case .claudeDesktopNotSignedIn: .localized("Sign in to the Claude desktop app to see usage.")
-            case .claudeDesktopKeyRefused: .localized("Pulse needs your keychain to read the Claude desktop app's session. Refresh to be asked again.")
+            case .claudeDesktopKeyRefused: .localized("Pulse needs keychain access for the Claude desktop app's session. Refresh to ask again.")
             case .claudeDesktopSessionExpired: .localized("The Claude desktop app's session was refused. Open it and sign in again.")
             case .codexNotInstalled: .localized("Codex isn't installed.")
             case .codexServerFailed: .localized("Couldn't start the Codex helper.")
@@ -740,9 +798,9 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
             case .antigravityNotAnswering: .localized("Antigravity is open but didn't answer. Restarting it usually helps.")
             case .cursorSignInRequired: .localized("Sign in to Cursor to see usage.")
             case .cursorLoginExpired: .localized("Cursor's saved login was refused. Open Cursor to renew it.")
-            case .cursorKeyRefused: .localized("Pulse needs your keychain to read Cursor's saved login. Refresh to be asked again.")
+            case .cursorKeyRefused: .localized("Pulse needs keychain access for Cursor's saved login. Refresh to ask again.")
             case .grokSignInRequired: .localized("Sign in to Grok to see usage.")
-            case .grokLoginExpired: .localized("Grok's saved login expired. Use Grok to renew it.")
+            case .grokLoginExpired: .localized("Grok's login expired. Use Grok to renew it.")
             case .grokBotNotIncluded: .localized("This Cursor plan doesn't include Grok Bot.")
             case .signedOut: .localized("Sign in to this account again in Settings.")
             case .notSignedIn: .localized("Sign in from Settings to see usage.")
@@ -771,7 +829,7 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
             case .devinPlanUnread: .localized("Open Devin and sign in, so it can record your plan.")
             case .devinOrganizationMissing: .localized("Add your Devin organization after the token, separated by a space.")
             case .serverAddressMissing: .localized("Add the server address in Settings.")
-            case .serverAddressRefused: .localized("That address can't be used. It needs https://, unless the server is on your own network.")
+            case .serverAddressRefused: .localized("The address needs https://, unless the server is on your own network.")
             case .apiKeyMissing: .localized("Add an API key in Settings.")
             case .apiKeyRefused: .localized("That key was refused. Check it in Settings.")
             case .unreachable: .localized("The service didn't respond.")
@@ -788,6 +846,9 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
             case .localLoginMissing: .localized("Sign in with this service's own app or command-line tool first.")
             case .localLoginExpired: .localized("The saved login has expired. Sign in again with the service's own app or tool.")
             case .localAppMissing: .localized("Nothing saved on this Mac yet. Open the service's app once, then retry.")
+            case .localAppClosed: .localized("Open the service's app, or read a browser session in Settings.")
+            case .localAppNotRunning: .localized("Open the service's app to see usage.")
+            case .localQuotaUnsaved: .localized("The app didn't save a quota Pulse can read on this Mac.")
             case .noPlan: .localized("This account has no plan with usage limits.")
             }
         }
@@ -828,6 +889,10 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
     /// (`UsageMetric`). Empty for every built-in provider. Drawn on the card
     /// under the limits; never the ring, and never a reading on their own.
     var metrics: [UsageMetric] = []
+    /// How the provider splits the week between its products, where it says
+    /// (`ProductShare`; Claude Code only). Shown in Settings and, where its
+    /// part is on, on the card; never on the rail.
+    var productShare: ProductShare?
 
     /// What the servers said during the check that produced this reading,
     /// for the connection diagnostics (`ResponseLog`). Only on a raw reading
@@ -969,12 +1034,25 @@ struct ProviderUsage: Identifiable, Equatable, Sendable {
     func current(at now: Date) -> ProviderUsage? {
         if let observedAt, now.timeIntervalSince(observedAt) > UsageCache.maximumAge { return nil }
 
-        let kept = windows.filter { ($0.resetsAt ?? .distantFuture) > now }
+        let kept = windows.filter { window in
+            guard (window.resetsAt ?? .distantFuture) > now else { return false }
+            if account.provider.profile?.expiresWholeBuckets == true, let expiry = window.nextExpiry,
+               expiry.coversRemainder == true, expiry.lots == nil {
+                return expiry.at > now
+            }
+            return true
+        }
         guard !kept.isEmpty || creditBalance != nil else { return nil }
         guard kept.count != windows.count else { return self }
 
         var copy = self
         copy.windows = kept
+        // The product split describes the week of the account-wide weekly
+        // limit. Dropping that week while keeping its split let Settings show
+        // last week's shares beside this week, since the reset that hides
+        // them (`AccountLiveUsageGroup.visibleShare`) went with the row.
+        let isWeek = { (window: UsageWindow) in window.kind == .weekly && window.scope == nil }
+        if windows.contains(where: isWeek), !kept.contains(where: isWeek) { copy.productShare = nil }
         return copy
     }
 

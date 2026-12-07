@@ -13,14 +13,26 @@ enum CardHistorySource: Equatable, Sendable {
     case transcripts
     /// Every agent that borrows this provider's mark. Antigravity is three
     /// (editor, IDE, CLI) and Devin two, added up.
-    case agents([SpendAgent])
+    ///
+    /// **One store can serve more than one provider.** A multi-provider agent
+    /// (Oh My Pi) can route a request to this provider's account, and the
+    /// record it writes says so; `slices` are those records as their own
+    /// ledger, so the card's history covers work done through another tool,
+    /// not only this provider's own clients.
+    case agents([SpendAgent], slices: [AgentSlice] = [])
     case accountStatistics
     /// A console's own record of the account, read with the console sign-in
     /// kept in Settings — OpenCode's request log, DeepSeek's daily usage: the
     /// whole account, priced as charged.
     case accountLogs
 
-    /// Whether this Mac's records are read, which only Token spend allows.
+    /// The records inside another agent's store that name this provider as
+    /// their backend — a view of that store, never a second agent.
+    struct AgentSlice: Equatable, Sendable {
+        let agent: SpendAgent
+        let provider: String
+    }
+
     var readsThisMac: Bool { self != .accountStatistics && self != .accountLogs }
 }
 
@@ -41,7 +53,15 @@ extension Provider {
         // records stand in before that: nothing on this Mac logs it.
         if self == .deepSeek, deepSeekSession { return .accountLogs }
         let agents = SpendAgent.allCases.filter { $0.iconProvider == self && $0.provider == nil }
-        return agents.isEmpty ? nil : .agents(agents)
+        var slices: [CardHistorySource.AgentSlice] = []
+        // Devin through Oh My Pi: the transcript names `devin` as its
+        // provider (`omp --model devin/…`), so those records answer the card
+        // even where neither Devin client is installed. A nil provider key
+        // asks only for records the agent itself wrote.
+        if self == .devin {
+            slices.append(CardHistorySource.AgentSlice(agent: .omp, provider: "devin"))
+        }
+        return agents.isEmpty && slices.isEmpty ? nil : .agents(agents, slices: slices)
     }
 }
 
@@ -178,12 +198,28 @@ final class CardLedgers {
     /// second OpenCode workspace's session in Settings left the card on the
     /// first workspace's history for as long as `lifetime` held it fresh.
     private static func inputs(for provider: Provider) -> String {
+        // **And the prices the user set.** A price changed in Settings is
+        // money on this card too; without it the card kept the old figures
+        // for as long as `lifetime` held them fresh.
+        "\(CustomModelPrices.signature())|\(consoleInputs(for: provider))"
+    }
+
+    private static func consoleInputs(for provider: Provider) -> String {
         switch provider {
         case .deepSeek:
             let token = DeepSeekConsole.keptToken.map { String($0.hashValue) } ?? ""
             return "\(token)|\(AppSettings.storedDeepSeekCurrency ?? "")"
         case .openCodeGo:
             return APIKeyStore.key(for: provider, slot: OpenCodeConsole.slot).map { String($0.hashValue) } ?? ""
+        // **And Z.ai's and Zhipu's key.** Their statistics are the account's,
+        // so a key changed to another account's left the card on the first
+        // account's month while `lifetime` held it fresh, and a read still out
+        // could not tell. The key the read actually uses: the one entered in
+        // Settings, else the one found where the tools keep it.
+        case .zai, .glmCoding:
+            let key = APIKeyStore.key(for: provider).flatMap { $0.isEmpty ? nil : $0 }
+                ?? ZaiUsageService.storedKey(for: provider)
+            return key.map { String($0.hashValue) } ?? ""
         default:
             return ""
         }
@@ -203,8 +239,8 @@ final class CardLedgers {
         switch source {
         case .transcripts:
             return .answered(await UsageLedgerReader.shared.ledger(for: provider, refresh: true))
-        case .agents(let agents):
-            return .answered(await UsageLedger.reading(agents))
+        case .agents(let agents, let slices):
+            return .answered(await UsageLedger.reading(agents, slices: slices))
         case .accountStatistics:
             let read = await ZaiUsageService(provider: provider, enteredKey: APIKeyStore.key(for: provider)).history()
             switch read {
@@ -226,19 +262,21 @@ extension UsageLedger {
     /// Every agent that borrows a provider's mark, read and added up: the
     /// card's history for that provider and its settings pane's, read the
     /// same way so the two cannot disagree.
-    static func reading(_ agents: [SpendAgent]) async -> UsageLedger {
+    static func reading(_ agents: [SpendAgent], slices: [CardHistorySource.AgentSlice] = []) async -> UsageLedger {
         var ledgers: [UsageLedger] = []
         for agent in agents { ledgers.append(await AgentLedgers.shared.ledger(for: agent)) }
+        for slice in slices {
+            ledgers.append(await AgentLedgers.shared.ledger(for: slice.agent, provider: slice.provider))
+        }
         var combined = adding(ledgers)
         combined.reportsCacheReads = agents.contains { $0.reportsCacheReads }
+            || slices.contains { $0.agent.reportsCacheReads }
         return combined
     }
 
-    /// Several agents' ledgers as one, day by day — what the card needs of
-    /// them and no more: tokens, money, token kinds and models per day, the
-    /// models' names, and the quarter-hours the value estimate reads. The finer detail
-    /// (sessions, token kinds) is left behind, because nothing on the card
-    /// reads it.
+    /// Several agents' ledgers as one, day by day: tokens, money, token kinds and
+    /// models per day, model names, and the quarter-hours the value estimate reads.
+    /// Sessions and finer detail are dropped; the card does not read them.
     static func adding(_ ledgers: [UsageLedger]) -> UsageLedger {
         let present = ledgers.filter { !$0.days.isEmpty }
         guard present.count > 1 else { return present.first ?? .empty }

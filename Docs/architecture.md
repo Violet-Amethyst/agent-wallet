@@ -1,6 +1,6 @@
 # Architecture
 
-Single executable target `Pulse` at `Sources/Pulse`. No internal modules. The floating monitor is **not** a SwiftUI `WindowGroup` scene.
+Single executable target `Pulse` at `Sources/Pulse`, plus one vendored C target, `CZstd` at `Sources/CZstd` (zstd's decoder, [token-spend-sources.md](token-spend-sources.md#compression)). No other internal modules. The floating monitor is **not** a SwiftUI `WindowGroup` scene.
 
 Provider routes, credentials, cookies, and extra-account OAuth belong in [providers/README.md](providers/README.md). This file is the AppKit shell and the settings/state that every provider shares.
 
@@ -62,9 +62,9 @@ SwiftUI tree inside the panel: `FloatingUsagePanelView` → `UsageDockView` (rai
 - A ring's hue is the kind of account: a subscription agent, an API Pulse reads, or a balance the user reported (`RingCategory`). The card's bars still mean usage (`UsageTint`). A per-account `RingTint` replaces the kind's hue. Spent colour still wins, from the **provider’s flags**, not from crossing 100%. See [ui/rings-and-surface.md](ui/rings-and-surface.md).
 - The rail ring shows one window: closest to limit, or a pin (`AppSettings.pinnedWindows`). Resolved at display time.
 
-`AccountKey` is provider plus which account. The primary account’s id is the provider’s `rawValue` so stored prefs and cache files need no migration. Extra accounts: Claude Code, Codex, Grok, Grok Bot only (`supportsMultipleAccounts`). How those logins work: [providers/README.md](providers/README.md).
+`AccountKey` is provider plus which account. The primary account’s id is the provider’s `rawValue` so stored prefs and cache files need no migration. Extra accounts: Claude Code, Codex, Grok and Grok Bot, signed in to; sub2api and New API, typed in as another address and key (`supportsMultipleAccounts`, `addsAccountsByAddress`). How those work: [providers/README.md](providers/README.md#extra-accounts).
 
-Keys pasted in Settings live in `keys.dat` (`APIKeyStore`), not `UserDefaults`. Extra-account tokens live in `accounts.dat`. Both are AES-GCM, owner-only, key derived from the Mac. **Each store changes its file under one lock** (read, change one entry, write back): Settings saving a key and a console session renewed in the background used to race, and the later write dropped the other's key. A background renewal replaces a credential only while it still holds the one it renewed (`APIKeyStore.replaceKey`, `AccountCredentials.renewed`), so one removed or retyped meanwhile is not written back. Pinned by `APIKeyStoreTests`, in a temporary folder.
+Keys pasted in Settings live in `keys.dat` (`APIKeyStore`), not `UserDefaults`. Extra-account tokens live in `accounts.dat`; an added gateway account's key lives in `keys.dat` under its own slot. Both are AES-GCM, owner-only, key derived from the Mac. **Each store changes its file under one lock** (read, change one entry, write back): Settings saving a key and a console session renewed in the background used to race, and the later write dropped the other's key. A background renewal replaces a credential only while it still holds the one it renewed (`APIKeyStore.replaceKey`, `AccountCredentials.renewed`), so one removed or retyped meanwhile is not written back. Pinned by `APIKeyStoreTests`, in a temporary folder.
 
 ## Provider choice before monitoring
 

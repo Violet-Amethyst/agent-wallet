@@ -1,3 +1,6 @@
+"Runs dim usage --json with the CLI's saved login. Pulse does not read or store its credentials." = "CLI に保存されたログインで dim usage --json を実行します。Pulse は認証情報を読み取ったり保存したりしません。";
+"Uses the login saved by dim auth login." = "dim auth login で保存されたログインを使用します。";
+
 /* Menu bar */
 "Settings…" = "設定…";
 "Quit Pulse" = "Pulse を終了";
@@ -26,6 +29,8 @@
 "Setup help" = "設定ヘルプ";
 "Connection diagnostics" = "接続診断";
 "Latest check" = "最後の確認";
+"Expanded" = "展開済み";
+"Collapsed" = "折りたたみ済み";
 "No completed check since launch." = "起動後まだ確認が完了していません。";
 "Checked at" = "確認時刻";
 "Last successful reading" = "最後に成功した取得";
@@ -40,7 +45,7 @@
 "Copy diagnostics" = "診断情報をコピー";
 "Not recorded" = "記録なし";
 "Read cached usage" = "キャッシュされた使用量を読む";
-"Prints Pulse's saved readings, not the provider's original reply, without fetching or opening credentials." = "Pulse が保存した読み取り結果を出力します。プロバイダの元の応答ではありません。通信や認証情報へのアクセスは行いません。";
+"Prints Pulse's saved readings without fetching or opening credentials." = "Pulse が保存した読み取り結果を出力します。通信や認証情報へのアクセスは行いません。";
 "Copy command" = "コマンドをコピー";
 "Developer kit" = "開発者キット";
 "Raycast extension, tmux and shell status, and a sketchybar plugin." = "Raycast 拡張、tmux とシェルのステータス、sketchybar プラグインが含まれます。";
@@ -51,7 +56,7 @@
 "Opens this account's settings in the installed Pulse app." = "インストール済みの Pulse でこのアカウントの設定を直接開きます。";
 "Copy link" = "リンクをコピー";
 "Open from terminal" = "ターミナルから開く";
-"Keep Pulse running to update the cache. Every reading includes its age; an old reading is not a live check." = "キャッシュを更新するには Pulse を起動したままにしてください。どの取得結果にも時刻が付きます。古い結果はリアルタイムの確認ではありません。";
+"Keep Pulse running to update the cache. Every reading includes its age." = "キャッシュを更新するには Pulse を起動したままにしてください。どの取得結果にも時刻が付きます。";
 "Integration files weren't found. Open the installation guide." = "連携ファイルが見つかりません。インストールガイドを開いてください。";
 "Export" = "書き出す";
 "Pulse Integrations already exists here. Choose another folder." = "この場所には既に Pulse Integrations があります。別のフォルダを選んでください。";
@@ -76,20 +81,20 @@
 "Show floating panel" = "フローティングパネルを表示";
 "The usage rail at the edge of the screen." = "画面の端に使用量のレールを表示します。";
 "Hide in full screen" = "フルスクリーン中は隠す";
-"Keep the floating panel out of full-screen apps." = "他の App がフルスクリーンのときは自動的に隠します。";
+"Keep the floating panel out of full-screen apps." = "他の App がフルスクリーンのときは隠します。";
 "Hide from screenshots" = "スクリーンショットに写さない";
 "Screenshot tools that support it leave the floating panel out. Recordings and screen sharing may still show it." = "対応するスクリーンショットツールにはフローティングパネルが写りません。画面収録や画面共有では写ることがあります。";
 "Follow the active display" = "使用中のディスプレイを追う";
 "With more than one display, the rail moves to the one the pointer is on." = "ディスプレイが複数あるとき、ポインタのある方へレールが移動します。";
 "Snap to screen edges" = "画面の端に吸着";
-"Dragged near an edge, the rail docks to it and turns to run along it. When this is off, dragging only moves the rail and keeps its direction." = "画面の端の近くまでドラッグすると、レールが端に吸着し、端に沿う向きに変わります。オフにすると、ドラッグしても位置が変わるだけで、向きはそのままです。";
+"Near an edge, the rail docks and runs along it." = "端に近づけると吸着し、端に沿って並びます。";
 "Left" = "左";
 "Top" = "上";
 "Percentages across" = "横置きでパーセントを表示";
 "Turn red at" = "赤にする位置";
-"Where a ring stops being amber. A spent limit is red whatever this says." = "リングが黄から赤に変わる位置です。使い切った上限はこの設定に関係なく赤になります。";
+"Where a ring turns from amber to red. A spent limit is always red." = "リングが黄から赤に変わる位置です。使い切った上限は常に赤です。";
 "Alert colour when docked" = "端に寄せたときの警告色";
-"Off keeps the collapsed rail neutral even when a limit needs attention." = "オフにすると、上限に注意が必要なときでも折りたたんだレールは中立色のままになります。";
+"When off, the collapsed rail shows no alert colour." = "オフにすると、折りたたんだレールに警告色を表示しません。";
 "Ring activity animation" = "リングの回転アニメーション";
 "The turning mark for a working CLI or a reading being fetched. Off leaves the ring still." = "CLI が動作中のときや取得中に現れる回転マーク。オフにするとリングは静止したままになります。";
 "Percentages at the side" = "横にパーセントを表示";
@@ -97,49 +102,17 @@
 "Time until reset" = "リセットまでの時間";
 "A second arc outside each ring, showing progress through the current window." = "各リングの外側に、現在の期間の時間経過を示すリングを表示します。";
 "Time ring direction" = "時間リングの方向";
-"Choose whether the outer arc fills with elapsed time or empties with time remaining." = "外側のリングを経過時間で満たすか、残り時間で減らすかを選択します。";
+"The outer arc fills with time elapsed or empties with time left." = "外側のリングは経過時間で満ちるか、残り時間で減ります。";
 "Elapsed" = "経過";
 "Remaining" = "残り";
-"Animated mark" = "ボット";
-"Bot personality" = "ボットの性格";
-"Bot shape" = "ボットの形";
-"Bot colour" = "ボットの色";
-"Its brand colour, or one dealt to stand apart from its neighbours." = "ブランドカラー、または隣と区別できるよう自動で割り当てた色を使います。";
-"A colour of your own for this bot." = "このボットに選んだ色を使います。";
-"Which body this bot wears. Round unless you change it." = "このボットが使う体の形です。変更しなければ丸のままです。";
-"Blob" = "丸";
-"Pebble" = "小石";
-"Bean" = "豆";
-"Egg" = "たまご";
-"Squircle" = "角丸四角";
-"Tablet" = "横長四角";
 "Capsule" = "カプセル";
-"Cylinder" = "円柱";
-"Hexagon" = "六角形";
 "Gem" = "宝石";
-"Crystal" = "水晶";
-"Wedge" = "くさび";
-"Shield" = "盾";
-"Dome" = "ドーム";
 "Arch" = "アーチ";
 "Cloud" = "雲";
-"Teardrop" = "しずく";
-"Leaf" = "葉";
-"The character it plays: which motions it uses and how fast. Automatic keeps it different from the rings beside it." = "このボットが演じるキャラクターです。どの動きをどの速さで使うかが変わります。自動なら隣のリングとは違う性格になります。";
-"The character you picked for this bot, wherever this ring sits." = "このボットに選んだ性格を、リングの位置に関係なく使います。";
-"Calm" = "おだやか";
-"Eager" = "はりきり";
-"Steady" = "きまじめ";
-"Curious" = "きになる";
-"Sleepy" = "ねむたげ";
-"Playful" = "いたずら";
-"Stoic" = "むひょう";
-"Proud" = "どうどう";
-"Draw a bot that reacts to this account instead of the provider's logo." = "プロバイダのロゴの代わりに、このアカウントの状態に反応するボットを表示します。";
 "Figure above the ring" = "数値をリングの上に";
 "Show what's left" = "残りを表示";
 "Forecast" = "使い切り予測";
-"Whether each limit lasts its window, on the card." = "各上限が次のリセットまで保つかをカードに表示します。";
+"Whether each limit runs out early, on the card." = "上限が早めに尽きるかをカードに表示します。";
 "Counts down instead of up, figure and ring together." = "数値もリングも、使った量ではなく残りを表示します。";
 "Swaps the two, wherever the panel is." = "パネルの位置にかかわらず、パーセントをリングの上に移します。";
 "When the panel lies across: docked to the top or bottom, or free." = "パネルを横にしているときに表示します：上や下に寄せたとき、または横置きで自由に置いたとき。";
@@ -156,7 +129,6 @@
 "Version" = "バージョン";
 "Usage data" = "使用量データ";
 "Source code" = "ソースコード";
-"The animated marks are a port of github.com/iduu/grokbot-animation, itself a study of the bot on x.ai." = "アニメーションマークは github.com/iduu/grokbot-animation の移植で、同プロジェクトは x.ai のボットを研究したものです。";
 "Credits" = "クレジット";
 "Provider marks from github.com/lobehub/lobe-icons." = "プロバイダのマークは github.com/lobehub/lobe-icons より。";
 
@@ -194,6 +166,8 @@
 "Waiting for the next Claude Code response." = "Claude Code の次の応答を待っています。";
 "Loading…" = "読み込み中…";
 "No reading" = "データなし";
+"Share of this week's usage" = "今週の使用量の製品別内訳";
+"As Anthropic reports it. Together the shares make up the whole week." = "Anthropic が報告する割合です。合わせて今週の使用量全体になります。";
 "Refreshing…" = "更新中…";
 "Refresh usage" = "使用量を更新";
 "Activate to refresh usage." = "クリックすると使用量を更新します。";
@@ -222,6 +196,9 @@
 "Which limit the rail's ring tracks." = "レールのリングがどの上限を追うか。";
 "Highest usage" = "最も使っている上限";
 "Automatic" = "自動";
+"Default browser" = "デフォルトのブラウザ";
+"Default browser (%@)" = "デフォルトのブラウザ（%@）";
+"Pulse can't read your default browser. Choose a browser from the list." = "Pulse はデフォルトのブラウザを読み取れません。一覧からブラウザを選んでください。";
 "Usage endpoint" = "使用量 API";
 "Provider tooling" = "公式ツール";
 "Use the endpoint when possible, the other route when not." = "まず API を使い、取れないときは別の経路にします。";
@@ -258,13 +235,12 @@
 "%@ available" = "残り %@ 枚";
 "%@ tokens" = "%@ トークン";
 "Tokens per day" = "1 日あたりのトークン";
-"Counted from this Mac's %@ logs and priced at the published API rates from models.dev. Your plan is a subscription, so this is what the same work would cost through the API — not what you were charged." = "この Mac の %@ のログから集計し、models.dev が公開している API 料金で換算しています。ご利用はサブスクリプションなので、これは同じ作業を API で行った場合の金額であり、実際の請求額ではありません。";
 "No published price for %@, so those tokens are counted but not costed." = "%@ には公開価格がないため、これらのトークンは数えるだけで金額に含めません。";
 "Reading logs" = "ログを読んでいます";
 "No history yet" = "履歴はまだありません";
 "Nothing has been logged on this Mac yet, so there is no history to add up." = "この Mac にはまだログがないため、集計できる履歴がありません。";
 "Token spend reading is off" = "「ローカルの使用量記録を読み取る」がオフです";
-"This history comes from the usage records on this Mac, which Pulse reads only while Token spend reading is on." = "この履歴は、この Mac の使用量記録から集計します。Pulse が記録を読むのは、「ローカルの使用量記録を読み取る」がオンのときだけです。";
+"From this Mac's usage records." = "この Mac の使用量記録から集計します。";
 "Account total" = "アカウント累計";
 
 /* Budget estimate */
@@ -273,7 +249,7 @@
 "Top model" = "最も使ったモデル";
 "Estimated value" = "使った分の推定額";
 "%@ used so far" = "今期はここまでで %@";
-"An estimate, not a reported figure: what this Mac spent since each window opened, divided by the percentage the provider says is used. When the percentage rises while this Mac spends nothing, the account is being used elsewhere — another computer, or the website — and that window isn't estimated until it resets. If both are in use at once, the figure reads low. Windows with too little use to extrapolate from are left out." = "報告された数値ではなく推定です。この Mac で期間の開始から使った金額を、プロバイダが示す使用率で割っています。使用率が上がっているのにこの Mac でほとんど使っていない場合は、別の場所（ほかのコンピュータやウェブサイト）でも使われているため、その期間はリセットまで推定しません。両方で同時に使っている場合、推定は低めになります。推定できるほど使っていない上限は表示しません。";
+"An estimate: this Mac's spend this window, divided by the used percentage the provider reports. It reads low when the account is also used elsewhere; if the percentage rises while this Mac spends nothing, the window is no longer estimated. Windows with too little use are left out." = "推定値です。この Mac の今期間の支出を、プロバイダが報告する使用率で割っています。ほかの場所でも使っていると低めになり、この Mac で使っていないのに使用率が上がると、その期間は推定をやめます。使用量が少なすぎる期間は表示しません。";
 "Also used somewhere this Mac's logs can't see" = "この Mac の記録にない場所でも使われています";
 "Not estimated" = "推定しません";
 
@@ -299,7 +275,7 @@
 "How limit bars are drawn on the card and in the menu." = "カードとメニューに表示する上限バーの描き方です。";
 "Continuous" = "連続";
 "Segmented" = "区切り";
-"The rail's ends and the card's tail follow the ring's own curve." = "レールの両端とカードの尾が、リングと同じ弧を描きます。";
+"The rail's ends follow the ring's own curve." = "レールの両端が、リングと同じ弧を描きます。";
 "How much air there is between the rings." = "リングどうしの間隔を調整します。";
 "Tight" = "狭い";
 "Loose" = "広い";
@@ -328,10 +304,10 @@
 "Black" = "黒";
 "Light" = "ライト";
 "Transparency" = "透明度";
-"Clearer to the right, and the text turns from white to black. Black text is hard to read over dark windows." = "右へ行くほど透明になり、文字は白から黒へ変わります。黒い文字は暗いウインドウの上では読みにくくなります。";
+"Clearer to the right; the text turns black, which is hard to read over dark windows." = "右ほど透明になり、文字は白から黒へ変わります。黒い文字は暗いウインドウ上で読みにくくなります。";
 "Open Antigravity to see its usage." = "使用量を読むには Antigravity を開いてください。";
 "Asks the language server Antigravity runs while it is open." = "Antigravity が起動中に走らせている言語サーバに問い合わせます。";
-"Reads Antigravity while it is open, and the agy CLI when it is not." = "Antigravity が開いているときはそこから、開いていないときは agy CLI から読み取ります。";
+"Reads Antigravity while it is open, else the agy CLI." = "Antigravity が開いていればそこから、なければ agy CLI から読み取ります。";
 "CLI" = "CLI";
 "Asks the agy CLI, using the login it already saved." = "agy CLI を呼び出し、既に保存されているログインを使います。";
 "The agy CLI isn't installed. Install it, or choose another source in Settings." = "agy CLI がインストールされていません。インストールするか、設定で別の読み取り元を選んでください。";
@@ -341,7 +317,7 @@
 "Sign in to Cursor to see usage." = "使用量を読むには Cursor にサインインしてください。";
 "Cursor's saved login was refused. Open Cursor to renew it." = "Cursor が保存したログインが拒否されました。Cursor を開いて入り直してください。";
 "Sign in to Grok to see usage." = "使用量を読むには Grok にサインインしてください。";
-"Grok's saved login expired. Use Grok to renew it." = "Grok が保存したログインの期限が切れました。Grok を一度使って更新してください。";
+"Grok's login expired. Use Grok to renew it." = "Grok のログインが期限切れです。Grok を一度使うと更新されます。";
 "This Cursor plan doesn't include Grok Bot." = "この Cursor プランには Grok Bot が含まれていません。";
 "Reads your account's limits with the login Cursor saved." = "Cursor が保存したログインでアカウントの上限を読みます。";
 "Cursor's own login" = "Cursor 自身のログイン";
@@ -350,8 +326,7 @@
 "Devin's own app" = "Devin 自身の App";
 "Reads what Devin saved the last time it started." = "Devin が前回の起動時に保存したプラン情報を読みます。";
 "Asks Devin for your quota, with the token you entered." = "入力したトークンで Devin に残量を問い合わせます。";
-"A Bearer token from app.devin.ai, then a space, then your organization. Optional — Pulse can read what Devin's app saved. Stored encrypted on this Mac." = "app.devin.ai の Bearer トークン、半角スペース、組織名の順です。省略可能で、その場合は Devin の App が保存した内容を Pulse が読みます。この Mac に暗号化して保存されます。";
-"Grok Bot is billed to your Cursor account." = "Grok Bot の利用分は Cursor アカウントに請求されます。";
+"A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac." = "app.devin.ai の Bearer トークン、スペース、組織名の順です。省略すると Devin の App が保存した内容を読みます。この Mac に暗号化して保存されます。";
 "Uses the login Cursor already saved." = "Cursor が既に保存しているログインを使います。";
 "Refresh" = "更新";
 "Pulse %@ is available" = "Pulse %@ が利用できます";
@@ -362,7 +337,7 @@
 "%@ · up to date" = "%@ · 最新です";
 "Update to %@" = "%@ に更新";
 "Check automatically" = "自動で確認";
-"Every two hours. Updates are offered, never installed on their own." = "2 時間ごとに確認します。案内するだけで、勝手にインストールはしません。";
+"Checks every two hours." = "2 時間ごとに確認します。";
 "Couldn't reach the update feed." = "更新フィードに接続できませんでした。";
 "Uses the key you entered." = "入力したキーを使います。";
 "API key" = "API キー";
@@ -398,7 +373,7 @@
 "That key was refused. Check it in Settings." = "このキーは拒否されました。設定で確認してください。";
 "Claude Code's saved login expired. Use Claude Code, or connect the status line." = "Claude Code が保存したログインの期限が切れました。Claude Code を使うか、ステータスラインを接続してください。";
 "Keep reading Claude Code's usage after its login expires?" = "ログインの期限が切れた後も Claude Code の使用量を読み続けますか？";
-"Claude Code saves a login that lasts a few hours, and only Claude Code can renew it. It also reports your limits to whatever status line command is registered — Pulse can be that command, and then it keeps working whether the login is fresh or not.\n\nThis edits ~/.claude/settings.json and changes the status line at the bottom of your Claude Code sessions. Any status line you already have keeps working, and you can disconnect it in Settings." = "Claude Code が保存するログインは数時間しか持たず、更新できるのは Claude Code 自身だけです。一方で Claude Code は、登録されたステータスラインコマンドに上限を報告します。Pulse がそのコマンドになれば、ログインが新しいかどうかに関係なく読み続けられます。\n\nこの操作は ~/.claude/settings.json を書き換え、Claude Code のセッション下部のステータスラインを変更します。既にお使いのステータスラインはそのまま動き、設定でいつでも接続を解除できます。";
+"Claude Code's saved login lasts a few hours, and only Claude Code can renew it. Claude Code also sends your limits to the registered status line command; with Pulse as that command, usage stays current after the login expires.\n\nThis edits ~/.claude/settings.json and the status line at the bottom of your Claude Code sessions. Your existing status line keeps working, and you can disconnect in Settings." = "Claude Code が保存するログインは数時間しか持たず、更新できるのは Claude Code だけです。Claude Code は登録されたステータスラインコマンドに上限を送るため、Pulse がそのコマンドになれば、ログインが切れても使用量を更新し続けられます。\n\nこの操作は ~/.claude/settings.json と、Claude Code のセッション下部のステータスラインを変更します。既存のステータスラインはそのまま動き、設定でいつでも接続を解除できます。";
 "Not now" = "あとで";
 "Order" = "並び順";
 "Add an API key in Settings." = "設定で API キーを入力してください。";
@@ -421,12 +396,18 @@
 /* Accounts */
 "Accounts" = "アカウント";
 "Add another account" = "アカウントを追加";
-"Opens the provider's own sign-in page." = "プロバイダ自身のサインインページを開きます。";
+"Opens the provider's own sign-in page." = "プロバイダのサインインページを開きます。";
 "Sign in…" = "サインイン…";
 "Sign out" = "サインアウト";
 "GitHub account" = "GitHub アカウント";
-"Opens GitHub's own page. Pulse asks to read your profile, nothing else." = "GitHub 自身のページを開きます。Pulse が求めるのはプロフィールの読み取りだけです。";
+"Authorize on GitHub's page. Pulse asks only to read your profile." = "GitHub のページで承認します。求めるのはプロフィールの読み取りだけです。";
 "Signed in. Pulse holds a read-only token for this Mac." = "サインイン済みです。Pulse はこの Mac に読み取り専用のトークンを保持します。";
+"Cursor account" = "Cursor アカウント";
+"Optional. Without it, Pulse reads the Cursor editor's login." = "任意です。サインインしない場合は Cursor エディタのログインを読み取ります。";
+"JetBrains account" = "JetBrains アカウント";
+"Optional. Without it, Pulse reads only the quota the IDE saved." = "任意です。サインインしない場合は IDE が保存した利用枠だけを読み取ります。";
+"The saved login has expired or was refused. Sign in again." = "保存されたログインの有効期限が切れたか、拒否されました。もう一度サインインしてください。";
+"Signed in. Pulse holds the token for this Mac." = "サインイン済みです。Pulse はこの Mac にトークンを保持します。";
 "The browser didn't come back." = "ブラウザから戻ってきませんでした。";
 "Cancel" = "キャンセル";
 "Code" = "確認コード";
@@ -439,6 +420,9 @@
 "Name" = "名前";
 "Remove account" = "アカウントを削除";
 "Forgets its login and takes it off the rail." = "ログインを破棄し、レールからも外します。";
+"Another gateway with its own address, key and name." = "別のゲートウェイを追加します。アドレス、API キー、名前はそれぞれ個別に設定します。";
+"Add" = "追加";
+"Forgets its address and key and takes it off the rail." = "アドレスと API キーを破棄し、レールからも外します。";
 "Remove" = "削除";
 "Couldn't save the login on this Mac." = "この Mac にログインを保存できませんでした。";
 "Sign in to this account again in Settings." = "設定でこのアカウントにサインインし直してください。";
@@ -465,8 +449,8 @@
 "Desktop app" = "デスクトップ App";
 "Uses the session the Claude desktop app is signed in with." = "Claude デスクトップ App がサインインしているセッションを使います。";
 "Sign in to the Claude desktop app to see usage." = "Claude デスクトップ App にサインインすると使用量が表示されます。";
-"Pulse needs your keychain to read the Claude desktop app's session. Refresh to be asked again." = "Claude デスクトップ App のセッションを読むにはキーチェーンの許可が必要です。更新するともう一度尋ねます。";
-"Pulse needs your keychain to read Cursor's saved login. Refresh to be asked again." = "Cursor の保存済みログインを読むにはキーチェーンの許可が必要です。更新するともう一度尋ねます。";
+"Pulse needs keychain access for the Claude desktop app's session. Refresh to ask again." = "Claude デスクトップ App のセッションを読むにはキーチェーンの許可が必要です。更新すると再度確認します。";
+"Pulse needs keychain access for Cursor's saved login. Refresh to ask again." = "Cursor の保存済みログインを読むにはキーチェーンの許可が必要です。更新すると再度確認します。";
 "The Claude desktop app's session was refused. Open it and sign in again." = "Claude デスクトップ App のセッションが拒否されました。App を開いてサインインし直してください。";
 
 /* Notifications */
@@ -486,6 +470,13 @@
 "%@ left." = "残り %@。";
 "This limit is spent." = "この上限は使い切りました。";
 "This limit has reset." = "この上限はリセットされました。";
+"Before a weekly limit resets" = "週あたりの上限がリセットされる前";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "まだ残っているときに、リセットの 1 日前と 1 時間前に通知します。今のところ Codex のみです。";
+"Before a limit reset credit expires" = "上限リセット券の期限が切れる前";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh." = "Codex の上限リセット券ごとに、期限の 1 日前と 1 時間前に通知します。オンのあいだは、Codex を更新するたびに Pulse がリセット券を読み取ります。";
+"%@ left. Resets in %@, at %@." = "残り %1$@。%2$@後（%3$@）にリセットされます。";
+"One expires in %@, at %@." = "1 枚が %1$@後（%2$@）に期限切れになります。";
+"%@ are about to expire, the first in %@, at %@." = "%1$@ 枚がまもなく期限切れになります。最初の 1 枚は %2$@後（%3$@）です。";
 
 /* Settings sidebar search */
 "Search" = "検索";
@@ -509,7 +500,7 @@
 
 /* The second usage ring */
 "Second limit inside the ring" = "リングの内側に 2 本目の上限";
-"A thinner ring for the next-fullest limit, where a provider has one." = "内側に細いリングを描き、次に使っている上限を示します。プロバイダが複数報告する場合のみ有効です。";
+"An inner ring for the next-fullest limit." = "内側のリングに 2 番目に使っている上限を表示します。";
 "That key works. The account has no Coding Plan running on it." = "キーは有効です。ただしこのアカウントには有効な Coding Plan がありません。";
 
 /* Usage history read from a provider's own statistics */
@@ -520,7 +511,7 @@
 
 /* Splitting one account's rail ring into one per model group */
 "A ring for each model group" = "モデルのグループごとにリング";
-"Antigravity's model groups draw on separate allowances. Turn this on to put each group, including Gemini 4 Argon, on its own ring." = "Antigravity のモデルグループはそれぞれ別の利用枠を使います。オンにすると、Gemini 4 Argon を含む各グループが独自のリングになります。";
+"One ring per model group." = "モデルグループごとにリングを表示します。";
 "Ring for %@" = "%@ のリング";
 "Shown on the panel." = "パネルに表示します。";
 "Not shown on the panel." = "パネルには表示しません。";
@@ -533,7 +524,7 @@
 "since top-up" = "前回のチャージ以降";
 "of your budget" = "予算に対して";
 "Full tank" = "満額の基準";
-"What you call a full balance. The ring measures against it." = "いくらを満額とみなすかです。リングはこれを基準に測ります。";
+"The balance the ring counts as full." = "リングが満額とみなす残高です。";
 "How much of the balance Pulse last saw you top up to is gone." = "Pulse が最後に見たチャージ額から、どれだけ使ったかです。";
 "How much of the figure you set is gone." = "設定した金額のうち、どれだけ使ったかです。";
 "From platform.deepseek.com. Stored encrypted on this Mac." = "platform.deepseek.com で取得します。この Mac に暗号化して保存されます。";
@@ -548,7 +539,6 @@
 "Reading %@…" = "%@ を読み取り中…";
 "Span" = "集計期間";
 "Counting" = "集計方法";
-"Read from local records and exports, priced at models.dev's published rates." = "ローカルの記録と書き出しから読み取り、models.dev が公開する価格で換算します。";
 "Rescan" = "再スキャン";
 "Total" = "合計";
 "Reading…" = "読み取り中…";
@@ -561,7 +551,6 @@
 "Agents" = "エージェント数";
 "By agent" = "エージェント別";
 "By model" = "モデル別";
-"Usage records, estimated at models.dev API rates—not an actual bill." = "使用記録を models.dev の API 料金で概算したもので、実際の請求ではありません。";
 "API estimate" = "API 換算の概算";
 "Partial estimate" = "一部のみ概算";
 "Estimate unavailable" = "概算できません";
@@ -659,19 +648,20 @@
 "Enter a whole number from 1 to 65535." = "1〜65535 の整数を入力してください。";
 
 /* 監視するサービスの選択 */
-"Choose services to monitor" = "監視するサービスを選択";
-"Choose services to start monitoring…" = "サービスを選んで監視を開始…";
-"New services detected" = "新たに対応したサービス";
-"Choose at least one service. Pulse reads its login and checks usage only after you finish. You can change this later in Settings." = "サービスを 1 つ以上選んでください。「完了」を押すと、選んだサービスのログイン情報を読み取り、使用量の確認を始めます。後から設定で変更できます。";
-"This version supports more services found on your Mac. Choose any you want to add; your existing choices stay in place." = "このバージョンで新たに対応したサービスが Mac に見つかりました。追加するものを選んでください。これまでの選択はそのままです。";
+"Choose services to monitor" = "監視するプロバイダを選択";
+"Choose services to start monitoring…" = "プロバイダを選んで監視を開始…";
+"New services detected" = "新たに対応したプロバイダ";
+"Choose at least one service. Pulse reads logins and usage only after you finish; you can change this later in Settings." = "プロバイダを 1 つ以上選んでください。ログイン情報の読み取りと使用量の確認は「完了」の後に始めます。後から設定で変更できます。";
+"This version supports more services found on your Mac. Choose any to add; your current choices stay." = "このバージョンで対応したプロバイダが Mac に見つかりました。追加するものを選んでください。これまでの選択はそのままです。";
 "Detected on this Mac" = "この Mac で検出";
-"Select detected services" = "検出したサービスを選択";
+"Select detected services" = "検出したプロバイダを選択";
 "Done" = "完了";
-"Enable a service in its settings to start monitoring." = "監視を始めるには、そのサービスの設定で有効にしてください。";
+"Enable a service in its settings to start monitoring." = "監視するには、そのプロバイダの設定で有効にしてください。";
 "Reads Claude Code's saved login from Keychain or its credentials file. May ask for Keychain access, including Claude Desktop's cookie storage." = "キーチェーンまたは認証情報ファイルから Claude Code のログインを読み取ります。Claude デスクトップの Cookie 保存領域を含め、キーチェーンへのアクセスを求めることがあります。";
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "~/.codex/auth.json を読み取り、保存済みのログインで codex app-server を起動する場合があります。Pulse はキーチェーンへのアクセスを求めません。";
-"Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "起動中のエディタのローカル言語サーバから使用量と接続トークンを読み取るか、保存済みのログインで agy CLI を起動します。Pulse はキーチェーンへのアクセスを求めません。";
+"Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "起動中のエディタのローカル言語サーバと接続トークンを取得するか、保存済みのログイン情報で agy CLI を実行します。Pulse はキーチェーンへのアクセスを求めません。";
 "Reads the login saved in Cursor's local database. No Keychain prompt." = "Cursor のローカルデータベースに保存されたログインを読み取ります。キーチェーンの確認はありません。";
+"Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "設定でサインインした Cursor アカウントを使います。ない場合は Cursor エディタが保存したログインを読み取ります。";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "~/.grok/auth.json に保存されたログインを読み取ります。キーチェーンの確認はありません。";
 "Uses a key entered in Settings, or reads OpenCode's auth.json. No Keychain prompt." = "設定で入力したキーを使うか、OpenCode の auth.json を読み取ります。キーチェーンの確認はありません。";
 "Uses a key entered in Settings, or reads the saved GLM key files. No Keychain prompt." = "設定で入力したキーを使うか、保存済みの GLM キーファイルを読み取ります。キーチェーンの確認はありません。";
@@ -692,7 +682,7 @@
 "Server address" = "サーバーのアドレス";
 "Edit address" = "アドレスを編集";
 "Add the server address in Settings." = "設定でサーバーのアドレスを入力してください。";
-"That address can't be used. It needs https://, unless the server is on your own network." = "このアドレスは使えません。サーバーが自分のネットワーク内にある場合を除き、https:// が必要です。";
+"The address needs https://, unless the server is on your own network." = "サーバーが自分のネットワーク内にない場合、アドレスには https:// が必要です。";
 "Sends the key you enter only to the server address you enter. No Keychain prompt." = "入力したキーは、入力したサーバーのアドレスにだけ送られます。キーチェーンの確認はありません。";
 "A group API key from your sub2api deployment. Sent only to the address above. Stored encrypted on this Mac." = "あなたの sub2api のグループ API キーです。上のアドレスにだけ送られます。この Mac に暗号化して保存されます。";
 "A Personal Access Token from v2ex.com. Stored encrypted on this Mac." = "v2ex.com で発行した Personal Access Token です。この Mac に暗号化して保存されます。";
@@ -702,9 +692,12 @@
 "Team credits" = "チーム共有クレジット";
 "Plan credits" = "プランのクレジット";
 "Dedicated credits" = "専用クレジット";
+"Reward credits" = "特典クレジット";
 "Show each part of the credits" = "クレジットを内訳ごとに表示";
 "Show credit amounts" = "クレジット数を表示";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "カードの各行にクレジット数も表示します（例：5,843 / 6,000）。レールには引き続き割合を表示します。";
+"Show quota amounts" = "割り当て数を表示";
+"Each row on the card also shows the amount, such as 176 / 300. The rail keeps its percentages." = "カードの各行に数値も表示します（例：176 / 300）。レールには引き続き割合を表示します。";
 "No session" = "セッションがありません";
 "Read the session from your browser above to see the account's usage history." = "上でブラウザからセッションを読み込むと、アカウントの使用記録が表示されます。";
 "The whole account, editor and CLI alike. Used is before discounts and free allowances; charged is what was deducted." = "エディタと CLI を含むアカウント全体の使用量です。使用は割引や無料枠を差し引く前のクレジット、差し引きは実際に差し引かれたクレジットです。";
@@ -723,8 +716,9 @@
 "Reads your credits with your signed-in browser session." = "サインイン済みのブラウザセッションでクレジットを読みます。";
 "No Qoder session found. Sign in at %@ first." = "Qoder のセッションが見つかりません。先に %@ でサインインしてください。";
 "Site" = "サイト";
-"Where you signed in. Changing it clears the saved session." = "サインインしたサイトです。切り替えると保存済みのセッションは消去されます。";
-"Where your key is from. Each site keeps its own key." = "キーを発行したサイトです。キーはサイトごとに別々に保存されます。";
+"Where you signed in. Changing it clears the session." = "サインインしたサイトです。変更するとセッションは消去されます。";
+"Where your key is from. Each site has its own." = "キーを発行したサイトです。キーはサイトごとに保存されます。";
+"Where you signed in. Each site keeps its own session." = "サインインしたサイトです。セッションはサイトごとに保存されます。";
 "Sign in to StepFun's platform in a browser to see usage." = "ブラウザで StepFun のプラットフォームにサインインすると使用量が表示されます。";
 "StepFun's saved session expired. Sign in again in your browser." = "StepFun の保存済みセッションが期限切れです。ブラウザでサインインし直してください。";
 "No Step Plan on this StepFun account." = "この StepFun アカウントには Step Plan がありません。";
@@ -732,7 +726,7 @@
 "No StepFun session found. Sign in at %@ first." = "StepFun のセッションが見つかりません。先に %@ でサインインしてください。";
 
 /* Extensions */
-"An extension is a program you add yourself that reports one account's usage. Pulse draws what it prints as a ring, runs it only once you switch it on, and gives it no credentials." = "拡張機能は自分で追加するプログラムで、1 つのアカウントの使用量を報告します。Pulse はその出力をリングとして表示します。オンにするまでは実行せず、認証情報も一切渡しません。";
+"An extension is a program you add that reports one account's usage. Pulse draws its output as a ring, runs it only once you switch it on, and gives it no credentials." = "拡張機能は自分で追加するプログラムで、1 つのアカウントの使用量を報告します。Pulse は出力をリングで表示し、オンにするまで実行せず、認証情報も渡しません。";
 "Another extension already uses the id %@." = "ID「%@」は別の拡張機能がすでに使っています。";
 "Couldn't be used" = "使用できないもの";
 "Each extension is a folder of its own, holding pulse-extension.json and its program." = "拡張機能は 1 つにつき 1 フォルダで、pulse-extension.json とプログラム本体を入れます。";
@@ -742,7 +736,7 @@
 "Extensions folder" = "拡張機能フォルダ";
 "Folder" = "フォルダ";
 "Found" = "見つかったもの";
-"From its pulse-extension.json. Pulse keeps this extension's settings under it." = "pulse-extension.json に書かれた値です。Pulse はこの拡張機能の設定をこの ID で保存します。";
+"From pulse-extension.json. Pulse saves this extension's settings under it." = "pulse-extension.json の値です。設定はこの ID で保存されます。";
 "How to write an extension" = "拡張機能の作り方";
 "Id" = "ID";
 "Its id must be lowercase letters, digits, dots, dashes or underscores, 64 at most." = "ID に使えるのは小文字の英字・数字・ピリオド・ハイフン・アンダースコアのみで、64 文字までです。";
@@ -771,11 +765,13 @@
 
 /* Profiled providers: shared wording */
 "No session found. Sign in at %@ first." = "セッションが見つかりません。先に %@ でサインインしてください。";
-"Nothing saved on this Mac yet. Open the service's app once, then retry." = "この Mac にはまだ何も保存されていません。そのサービスの App を一度開いてから、再試行してください。";
+"Nothing saved on this Mac yet. Open the service's app once, then retry." = "この Mac にはまだ何も保存されていません。そのプロバイダの App を一度開いて再試行してください。";
+"The app didn't save a quota Pulse can read on this Mac." = "App は Pulse が読み取れる利用枠をこの Mac に保存していません。";
 "Read a browser session in Settings." = "設定でブラウザのセッションを読み取ってください。";
-"Sign in with this service's own app or command-line tool first." = "先にそのサービス自身の App かコマンドラインツールでサインインしてください。";
+"Open the service's app, or read a browser session in Settings." = "そのプロバイダの App を開くか、設定でブラウザのセッションを読み取ってください。";
+"Sign in with this service's own app or command-line tool first." = "先にそのプロバイダの App かコマンドラインツールでサインインしてください。";
 "The browser session expired. Sign in on the website, then read it again in Settings." = "ブラウザのセッションの有効期限が切れました。Web サイトでサインインしてから、設定でもう一度読み取ってください。";
-"The saved login has expired. Sign in again with the service's own app or tool." = "保存されているログインの有効期限が切れました。そのサービス自身の App かツールでサインインし直してください。";
+"The saved login has expired. Sign in again with the service's own app or tool." = "保存されているログインの有効期限が切れました。そのプロバイダの App かツールでサインインし直してください。";
 "This account has no plan with usage limits." = "このアカウントには使用量の上限があるプランがありません。";
 
 /* ClinePass */
@@ -805,9 +801,9 @@
 "From platform.openai.com. Stored encrypted on this Mac." = "platform.openai.com で取得します。この Mac に暗号化して保存されます。";
 
 /* JetBrains AI */
-"As current as the IDE last left it." = "IDE が最後に書き込んだ時点の内容です。";
-"Reads the AI Assistant quota your JetBrains IDE saves on this Mac. Nothing is sent anywhere." = "JetBrains IDE がこの Mac に保存している AI Assistant の利用枠を読み取ります。どこにも送信しません。";
-"The quota your JetBrains IDE saved" = "JetBrains IDE が保存した利用枠";
+"Without a sign-in, only the IDE's file is read." = "サインインしない場合は IDE のファイルだけを読み取ります。";
+"Reads the AI quota your JetBrains IDE saves on this Mac. After you sign in to a JetBrains account, Pulse asks JetBrains for it when the IDE saved none." = "JetBrains IDE がこの Mac に保存した AI の利用枠を読み取ります。JetBrains アカウントにサインインすると、IDE が保存していないときは Pulse が JetBrains に問い合わせます。";
+"The IDE's saved quota, or JetBrains once signed in" = "IDE が保存した利用枠、サインイン後は JetBrains";
 
 /* Warp */
 "From Warp's settings, under API Keys. Stored encrypted on this Mac." = "Warp の設定の「API Keys」で取得します。この Mac に暗号化して保存されます。";
@@ -868,10 +864,18 @@
 "Bailian CLI" = "Bailian CLI";
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "保存済みのログインで Bailian CLI（bl）を実行します。Pulse はその認証情報を読み取りも保存もしません。";
 "Uses the login the Bailian CLI already saved." = "Bailian CLI が既に保存しているログインを使います。";
+/* WorkBuddy */
+"Optional while the WorkBuddy app is open and signed in. To paste by hand, put the same request's User-Agent after the Cookie. Stored encrypted on this Mac." = "WorkBuddy アプリが開いていてサインイン済みなら不要です。手動で貼り付ける場合は、Cookie の後ろに同じリクエストの User-Agent を続けます。この Mac に暗号化して保存されます。";
+"Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "WorkBuddy アプリが開いているときはアプリに問い合わせます。開いていないときは設定で読み込んだブラウザのログインセッションを使います。読み込み時にブラウザのキーチェーンへのアクセスを求めることがあります。";
+"Asks the WorkBuddy app while it is open, else uses the browser session." = "WorkBuddy アプリが開いているときはアプリに問い合わせ、開いていないときはブラウザのセッションを使います。";
+"Asks only the WorkBuddy app, with its own sign-in, while it is open." = "WorkBuddy アプリにだけ、アプリ自身のサインインで問い合わせます。アプリが開いている必要があります。";
+"Open the service's app to see usage." = "使用量を読むにはそのプロバイダの App を開いてください。";
+/* Open Design */
+"Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "「読み取る」を押すとブラウザから open-design.ai のサインインを読み取り、なければ Open Design アプリが ~/.amr に保存したログインを使います。どちらも open-design.ai にだけ送ります。";
 /* Nous Portal */
 "Reads the Nous Portal login Hermes Agent saved in ~/.hermes. No Keychain prompt." = "Hermes Agent が ~/.hermes に保存した Nous Portal のログインを読み取ります。キーチェーンの確認はありません。";
 "Hermes Agent's login" = "Hermes Agent のログイン";
-"Uses the login Hermes Agent already saved. Pulse never renews it." = "Hermes Agent が既に保存しているログインを使います。Pulse がこのログインを更新することはありません。";
+"Uses the login Hermes Agent already saved." = "Hermes Agent が既に保存しているログインを使います。";
 
 /* Hugging Face */
 "Uses a token entered in Settings, or reads the one hf auth login saved in ~/.cache/huggingface. No Keychain prompt." = "設定で入力したトークンを使うか、hf auth login が ~/.cache/huggingface に保存したトークンを読み取ります。キーチェーンの確認はありません。";
@@ -879,6 +883,19 @@
 
 /* Moonshot */
 "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac." = "Kimi Open Platform のコンソール（国際版または中国版）で取得します。この Mac に暗号化して保存されます。";
+
+/* TrustedRouter */
+"An inference API key from trustedrouter.com. Stored encrypted on this Mac." = "trustedrouter.com で発行した推論用の API キーです。この Mac に暗号化して保存されます。";
+
+/* SiliconFlow */
+"From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "国際版コンソール cloud.siliconflow.com で取得します。この Mac に暗号化して保存されます。";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "ブラウザからコピーしたものです。手動で貼り付ける場合は、cloud.siliconflow.cn へのリクエストの Cookie ヘッダーをコピーしてください。この Mac に暗号化して保存されます。";
+
+/* Tripo */
+"From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "Tripo コンソールの API Keys ページで取得します。この Mac に暗号化して保存されます。";
+"%@ credits" = "%@ クレジット";
+"%@ credits, %@ reserved" = "%1$@ クレジット（保留中 %2$@）";
 
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "設定で入力したキーを使うか、codebuff CLI が ~/.config/manicode に保存したログインを読み取ります。キーチェーンの確認はありません。";
@@ -918,7 +935,7 @@
 "Overview" = "概要";
 "Updated just now" = "たった今更新";
 "Updated %@" = "%@に更新";
-"Estimated from token counts at API prices — not your subscription bill." = "API 料金でトークン数から見積もった金額です。サブスクリプションの請求額ではありません。";
+"Estimated from token counts at API prices." = "API 料金でトークン数から見積もった金額です。";
 "Reading local records…" = "ローカルの記録を読み取り中…";
 "Usage credits" = "クレジット";
 "%@ remaining" = "残り %@";
@@ -927,15 +944,20 @@
 "Short: week" = "週";
 "Short: month" = "月";
 "Start windows automatically" = "ウィンドウを自動で開始";
-"Start a new window after each reset" = "リセット後に新しいウィンドウを自動で開始";
-"When the 5-hour limit resets, sends “hi” to Haiku through Claude Code, so the next window starts counting then rather than at your next message. Nothing is saved." = "5 時間の上限がリセットされたら、Claude Code から Haiku に「hi」を送り、次のウィンドウを次のメッセージ時ではなくその時点から計測させます。会話は保存されません。";
-"When the 5-hour or weekly limit resets, sends “hi” to the cheapest model through Codex, so the next window starts counting then rather than at your next message. Nothing is saved." = "5 時間または週の上限がリセットされたら、Codex からいちばん安いモデルに「hi」を送り、次のウィンドウを次のメッセージ時ではなくその時点から計測させます。会話は保存されません。";
+"Start a new window" = "新しいウィンドウを開始";
+"When the 5-hour window isn't counting down, sends “hi” to Haiku through Claude Code. Nothing is saved. A failure is notified once and not retried until the next reset." = "5 時間枠のカウントダウンが止まっているとき、Claude Code から Haiku に「hi」を送ります。内容は保存しません。失敗したら一度だけ通知し、次のリセットまで再試行しません。";
+"When the 5-hour or weekly window isn't counting down, sends “hi” to the cheapest model through Codex. Nothing is saved. A failure is notified once and not retried until the next reset." = "5 時間枠または週枠のカウントダウンが止まっているとき、Codex から最も安いモデルに「hi」を送ります。内容は保存しません。失敗したら一度だけ通知し、次のリセットまで再試行しません。";
+"Couldn't start the window" = "ウィンドウを開始できませんでした";
+"The tool didn't answer in time. No retry until the next reset." = "ツールが時間内に応答しませんでした。次のリセットまで再試行しません。";
+"The message didn't go through; check that the tool is signed in. No retry until the next reset." = "メッセージを送れませんでした。ツールにサインインしているか確認してください。次のリセットまで再試行しません。";
+"The command-line tool wasn't found. No retry until the next reset." = "コマンドラインツールが見つかりません。次のリセットまで再試行しません。";
 "Only between" = "この時間帯のみ";
-"A reset outside these hours is started when they begin. Shared by Claude Code and Codex." = "時間帯外のリセットは、時間帯が始まったときに開始します。Claude Code と Codex で共通です。";
+"Starts outside these hours wait until they begin. Shared by Claude Code and Codex." = "時間帯外の開始は時間帯の開始まで待ちます。Claude Code と Codex で共通です。";
 "Last started" = "前回の自動開始";
 "Use at your own risk" = "自己責任でご利用ください";
 "I understand the risk, turn it on" = "リスクを理解して有効にする";
-"This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that." = "これは Anthropic や OpenAI が提供する機能ではありません。使用量ウィンドウを自動で開始することは使用制限の回避とみなされ、アカウントの制限や停止につながる可能性があります。Pulse はサインイン済みのツールから短いメッセージを 1 通送るだけで、その結果アカウントに生じたいかなる影響についても責任を負いません。これを受け入れる場合のみ有効にしてください。";
+"This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account." = "これは Anthropic の機能ではありません。ウィンドウを自動で開始すると利用上限の回避とみなされ、アカウントが制限または停止されるおそれがあります。Pulse は Claude Code から短いメッセージを 1 通送るだけで、アカウントに生じる結果について責任を負いません。";
+"This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account." = "これは OpenAI の機能ではありません。ウィンドウを自動で開始すると利用上限の回避とみなされ、アカウントが制限または停止されるおそれがあります。Pulse は Codex から短いメッセージを 1 通送るだけで、アカウントに生じる結果について責任を負いません。";
 "Not started yet" = "まだ自動開始していません";
 "%@ · the command-line tool was not found" = "%@ · コマンドラインツールが見つかりません";
 "%@ · it did not go through; check the tool is signed in" = "%@ · 送信できませんでした。ツールにサインインしているか確認してください";
@@ -945,8 +967,6 @@
 "On this Mac" = "この Mac での利用";
 "7 days" = "7 日間";
 "31 days" = "31 日間";
-"Costs are estimates at API prices." = "金額は API 価格での推定です。";
-"API-price estimates. * Partly unpriced." = "API 価格での推定。* は価格未設定分を除く。";
 "Whole account" = "アカウント全体";
 "Couldn't read the history." = "利用履歴を読み取れませんでした。";
 "From %@, for the whole account." = "%@ から取得した、アカウント全体の数値です。";
@@ -964,11 +984,26 @@
 "Share and cache hit cover the last 31 days; tokens per second only the last 24 hours, from sending a request to the end of its reply." = "割合とキャッシュヒットは過去 31 日間、トークン/秒は過去 24 時間のみで、リクエストを送ってから返信を書き終えるまでで計ります。";
 "Too few replies in the last 24 hours to time." = "過去 24 時間の返信が少ないため、速度はまだ表示しません。";
 "First token is Codex's own measure of how long a turn waited for it." = "最初のトークンは Codex 自身が計測した、各ターンで最初のトークンが届くまでの時間です。";
-"Claude Code doesn't record when the first token arrived, so its wait isn't shown." = "Claude Code は最初のトークンが届いた時刻を記録しないため、待ち時間は表示しません。";
+"Claude Code's first token is worked out from how long a reply's opening thinking or tool call streamed; a reply that opens with text has none." = "Claude Code の最初のトークンまでの時間は、返答冒頭の思考やツール呼び出しのストリーミング時間から推算します。テキストで始まる返答は含みません。";
 "%@ s" = "%@ 秒";
+"Trends" = "推移";
+"Average %@" = "平均 %@";
+"Not enough data in this span." = "この期間のデータが足りません。";
 "Prompt cache (%@)" = "プロンプトキャッシュ（%@）";
 "%@ left" = "残り %@";
 "Expired" = "期限切れ";
+"Last step's speed" = "直前のステップの速度";
+"Card contents" = "カードの内容";
+"Choose what the card shows" = "カードに出す内容を選ぶ";
+"%@ of %@ shown." = "%@ / %@ 項目を表示中。";
+"Update time" = "更新時刻";
+"Quota amounts" = "クォータの数値";
+"Today, 7 days and 31 days" = "今日・7 日・31 日";
+"31-day chart" = "31 日間のグラフ";
+"Needs Token spend on." = "「ローカルの使用量記録を読み取る」をオンにする必要があります。";
+"Asks Codex's app server on every refresh." = "更新のたびに Codex の app server に問い合わせます。";
+"Turn on Today, 7 days and 31 days under Card contents to see the request log on the card." = "「カードの内容」で「今日・7 日・31 日」をオンにすると、カードにリクエスト記録が表示されます。";
+"≈ %@ tok/s · %@" = "≈ %@ tok/s · %@";
 "Prompt cache · %@ chats" = "プロンプトキャッシュ · %@ 件の会話";
 "Soonest in %@" = "最短で %@後に期限切れ";
 "Prompt cache" = "プロンプトキャッシュ";
@@ -978,23 +1013,16 @@
 "%@ cache" = "%@のキャッシュ";
 "Last used %@" = "最終使用 %@";
 "The latest one's cache lapsed at %@." = "直近の会話のキャッシュは %@ に期限切れになりました。";
-"Read from Claude Code's own records: each reply says whether it cached for an hour or five minutes, and a cache lasts that long from the last request that used it. That is the time if nothing before it has changed — switching model, changing tools or compacting starts a new cache. Subagents keep caches of their own and are not listed." = "Claude Code 自身の記録から読み取ります。各返信には、キャッシュを 1 時間と 5 分のどちらで保存したかが書かれており、キャッシュは最後にリクエストされた時点からその時間だけ保たれます。これは、それより前の内容が変わっていない場合の時間です。モデルの切り替え、ツールの変更、会話の圧縮を行うと、新しいキャッシュが作られます。サブエージェントは独自のキャッシュを持つため、ここには表示しません。";
-"At least %@ left" = "少なくとも残り %@";
-"May have lapsed" = "期限切れの可能性";
-"Read from Codex's own records: the model each request used, and when it was sent. On GPT-5.6 and later, OpenAI keeps a cache available for at least 30 minutes after it was last used, and may keep it longer — so this is the time it is guaranteed, not when it ends. Earlier models have no stated lifetime and are not listed. Under heavy traffic a request can still miss within this time." = "Codex 自身の記録から読み取ります。各リクエストで使われたモデルと送信時刻です。OpenAI は GPT-5.6 以降のモデルについて、キャッシュを最後に使われてから少なくとも 30 分保持し、それより長く保つ場合もあるとしています。そのため、ここに表示するのは保証されている時間で、実際の期限ではありません。それより前のモデルは保持時間が公表されていないため表示しません。リクエストが集中すると、この時間内でもキャッシュに当たらないことがあります。";
-"No conversation is within its guaranteed cache time" = "保証時間内のキャッシュがある会話はありません";
-"Kept at least %@" = "最低 %@ 保持";
-"The latest one's guaranteed time ended at %@." = "直近の会話の保証時間は %@ に終わりました。";
+"From Claude Code's records: a cache lasts an hour or five minutes from the last request that used it. Switching model, changing tools or compacting starts a new one. Subagents are not included." = "Claude Code の記録から読み取ります。キャッシュは最後の使用から 1 時間または 5 分保たれます。モデルやツールの変更、会話の圧縮で作り直されます。サブエージェントは含みません。";
 "Usage panel in the menu" = "メニューに使用量パネルを表示";
-"Opens the menu bar menu on an overview of every account, with a tab for each one's limits, plan and spend." = "メニューバーのアイコンを開くと、上部に全アカウントの概要と、アカウントごとの上限・プラン・費用のタブを表示します。";
+"The menu opens on an overview of every account, with a tab for each." = "メニューに全アカウントの概要と、アカウントごとのタブを表示します。";
 "OpenCode console" = "OpenCode コンソール";
 "Account request log" = "アカウントのリクエスト記録";
 "Kept. The detailed card reads every request on the account with it." = "保存済みです。詳細カードはこれを使ってアカウントのすべてのリクエストを読み取ります。";
 "No OpenCode console session found. Sign in at opencode.ai first." = "OpenCode コンソールのセッションが見つかりません。先に opencode.ai でサインインしてください。";
 "Costs as %@ charged them, for the whole account." = "金額は %@ の実際の請求額で、アカウント全体のものです。";
 "The console session has expired. Read it again in Settings." = "コンソールのセッションが切れました。設定で読み取り直してください。";
-"The request log OpenCode's console keeps for 30 days — every machine and every app on the account, and what each request cost — and the plan's limits, when no key is set or the key is turned away. Pulse keeps only the console's sign-in cookies, encrypted on this Mac." = "OpenCode のコンソールが 30 日間保持するリクエスト記録です。アカウントのすべてのデバイス・すべての App からのリクエストと、それぞれの費用が含まれます。キーが未設定か拒否されたときは、プランの上限もこれで読み取ります。Pulse はコンソールのサインイン用 Cookie だけを、この Mac に暗号化して保存します。";
-"Turn on Detailed card above to see the request log on the card." = "上の「詳細カード」をオンにすると、カードにリクエスト記録が表示されます。";
+"OpenCode's console keeps 30 days of requests: every machine and app on the account, and what each cost. It also gives the plan's limits when no key is set or the key is refused. Pulse keeps only the console's sign-in cookies, encrypted on this Mac." = "OpenCode のコンソールが 30 日間保持するリクエスト記録です。アカウントの全デバイス・全 App のリクエストと費用を含みます。キーが未設定か拒否されたときは、プランの上限もここから読みます。Pulse はコンソールのサインイン用 Cookie だけを、この Mac に暗号化して保存します。";
 "Read from %@ · workspace %@." = "%@ から読み取りました · ワークスペース「%@」。";
 "The console turned this session away. Sign in again at opencode.ai, then read it again." = "コンソールがこのセッションを受け付けませんでした。opencode.ai でサインインし直してから、もう一度読み取ってください。";
 "Read from %@, but the console didn't answer. It will be tried again on the next refresh." = "%@ から読み取りましたが、コンソールが応答しませんでした。次の更新時にもう一度試します。";
@@ -1005,35 +1033,15 @@
 "DeepSeek console" = "DeepSeek コンソール";
 "Account usage" = "アカウントの使用量";
 "Kept. The usage history below and the detailed card read the whole account with it." = "保存済みです。下の使用履歴と詳細カードは、これを使ってアカウント全体を読み取ります。";
-"The usage DeepSeek's console keeps for the account — every key and every machine, day by day, and what was charged — and the balance, when no key is set or the key is turned away. Pulse keeps only the console's sign-in, encrypted on this Mac." = "DeepSeek のコンソールが記録するアカウントの使用量です。すべてのキー・すべてのデバイスの日ごとの使用量と、実際の請求額が含まれます。キーが未設定か拒否されたときは、残高もこれで読み取ります。Pulse はコンソールのサインイン情報だけを、この Mac に暗号化して保存します。";
+"DeepSeek's console usage for the account: every key and machine, by day, with what was charged. It also gives the balance when no key is set or the key is refused. Pulse keeps only the console's sign-in, encrypted on this Mac." = "DeepSeek のコンソールが記録するアカウントの使用量です。全キー・全デバイスの日ごとの使用量と実際の請求額を含みます。キーが未設定か拒否されたときは、残高もここから読みます。Pulse はコンソールのサインイン情報だけを、この Mac に暗号化して保存します。";
 "Reads Chrome, Edge, Brave, Arc and other Chromium browsers." = "Chrome、Edge、Brave、Arc などの Chromium 系ブラウザから読み取ります。";
 "No Chromium browser was found. Sign in at platform.deepseek.com in Chrome, Edge, Brave or Arc." = "Chromium 系ブラウザが見つかりません。Chrome、Edge、Brave、Arc のいずれかで platform.deepseek.com にサインインしてください。";
 "No DeepSeek console sign-in found. Sign in at platform.deepseek.com first." = "DeepSeek コンソールのサインインが見つかりません。先に platform.deepseek.com でサインインしてください。";
 "The console turned this sign-in away. Sign in again at platform.deepseek.com, then read it again." = "コンソールがこのサインインを受け付けませんでした。platform.deepseek.com でサインインし直してから、もう一度読み取ってください。";
 
-"Last 30 days" = "過去 30 日";
-"Last 90 days" = "過去 90 日";
-"All sessions" = "すべてのセッション";
-"Signs of a weaker model" = "性能低下の兆候";
 "Period" = "期間";
-"No Codex replies with reasoning in this period" = "この期間に推論付きの Codex の応答はありません";
-"%@ of %@ long replies stopped at a fixed point" = "長い応答 %2$@ 件中 %1$@ 件で、推論が決まった位置で止まりました";
-"Too few to tell" = "データ不足";
-"None found" = "見つかりません";
-"%@ more" = "ほか %@ 件";
-"Checked %@ sessions." = "%@ 件のセッションを確認しました。";
-"Read from this Mac's Codex records; nothing is sent." = "この Mac の Codex の記録だけを読み取り、リクエストは一切送りません。";
-"Reasoning stopped at fixed points: the reasoning ended at exactly 516, 1,034, 1,552… tokens. The cause has not been published, and each model has its own usual share, so the share alone does not show that a model was weakened." = "決まった位置で止まった推論：推論がちょうど 516、1,034、1,552… トークンで終わったものです。原因は公表されておらず、割合はモデルごとにもともと異なるため、割合だけでは性能が落とされたかどうかを判断できません。";
-"Settings quietly lowered: a turn ran on a worse model or lower reasoning than you chose, without you changing anything." = "知らないうちの設定ダウン：あなたが選んだものより劣るモデル、または低い推論レベルで実行されたターンです。あなたは設定を変えていません。";
-"These are signs, not proof: Codex doesn't record which model the server actually used." = "これは兆候であって確証ではありません。サーバーが実際にどのモデルを使ったかは Codex に記録されません。";
-"Reasoning stopped at fixed points" = "決まった位置で止まった推論";
-"%@ replies in all" = "全 %@ 件の応答";
-"Settings quietly lowered" = "知らないうちの設定ダウン";
-"Model: %@ swapped for %@" = "モデル：%@ が %@ に置き換えられた";
-"Reasoning: %@ lowered to %@" = "推論レベル：%@ が %@ に下げられた";
-"Checked %@ sessions: the model and reasoning you chose were never changed." = "%@ 件のセッションを確認しました。選んだモデルと推論レベルは一度も変えられていません。";
-"%@ other sessions can't be checked: older than Codex 0.144, or run by Codex itself." = "ほか %@ 件のセッションは判断できません：Codex 0.144 より前のもの、または Codex 自身が動かしたものです。";
 "Service status" = "サービスの状態";
+"Current status" = "現在の状態";
 "Operational" = "正常";
 "Degraded performance" = "パフォーマンス低下";
 "Partial outage" = "一部停止";
@@ -1042,7 +1050,7 @@
 "Unrecognised status" = "不明な状態";
 "Couldn't read the status page." = "ステータスページを読み込めませんでした。";
 "Status page" = "ステータスページ";
-"As %@ reports it on its status page, read when this page opens and every five minutes while it stays open." = "%@ がステータスページで公表している内容です。このページを開いたときに読み込み、開いている間は 5 分ごとに更新します。";
+"As %@ reports it on its status page, read when this page opens and every five minutes while it stays open." = "%@ のステータスページから、このページを開いたときと開いている間 5 分ごとに読み込みます。";
 "90 days ago" = "90 日前";
 "%@ days ago" = "%@ 日前";
 "Now" = "現在";
@@ -1131,10 +1139,10 @@
 "Usage recaps" = "使用量のまとめ";
 "Shareable cards for a day, a week, a month or a year, from this Mac's records." = "この Mac の記録から、1 日・1 週間・1 か月・1 年分の共有用カードを作ります。";
 "When a recap is ready" = "まとめができたとき";
-"Last month's recap, at the start of the month. Needs Token spend reading." = "月初に、先月のまとめができたことを知らせます。「ローカルの使用量記録を読み取る」がオンのときだけ使えます。";
+"Last month's recap, at the start of the month. Needs Token spend reading." = "月初に先月のまとめを知らせます。「ローカルの使用量記録を読み取る」がオンのときに使えます。";
 "Your %@ recap is ready" = "%@のまとめができました";
 "The recap needs Token spend" = "まとめには「トークン使用量」が必要です";
-"It is built from the usage records on this Mac, which Pulse reads only while Token spend reading is on." = "この Mac の使用量記録から作ります。Pulse が記録を読むのは、「ローカルの使用量記録を読み取る」がオンのときだけです。";
+"Turn on Token spend reading to build it." = "作成するには「ローカルの使用量記録を読み取る」をオンにしてください。";
 "Open Token spend" = "トークン使用量を開く";
 "The records could not be read." = "記録を読み取れませんでした。";
 "No records for %@" = "%@の記録はありません";
@@ -1220,12 +1228,12 @@
 // Currency (Settings → General)
 "Currency" = "通貨";
 "Show estimates in" = "推定額の通貨";
-"Money worked out from API prices: Token spend, estimated value, usage history and the recap. Balances and charges a service reports stay in the currency it gives." = "API 価格から計算した金額をこの通貨で表示します（トークン使用量、使った分の推定額、使用量の履歴、まとめ）。サービスが報告する残高や請求額は、そのサービスの通貨のまま表示します。";
+"For amounts estimated from API prices. Balances a provider reports keep its currency." = "API 価格から見積もった金額に使います。プロバイダが報告する残高は元の通貨のままです。";
 "Exchange rate" = "為替レート";
 "Rate source" = "レートの提供元";
 "Your rate is used. Clear the field to use the day's rate." = "入力したレートを使っています。空欄にするとその日のレートに戻ります。";
 "The day's rate, updated %@. Type a rate to use your own." = "その日のレートです（%@ 更新）。自分のレートを入力することもできます。";
-"No rate yet, so estimates stay in US dollars. Type a rate, or wait for the day's." = "まだレートがないため、推定額は米ドルのまま表示しています。レートを入力するか、その日のレートの取得を待ってください。";
+"No rate yet, so estimates stay in US dollars. Type a rate, or wait for the day's." = "レートがまだないため、推定額は米ドルで表示しています。レートを入力するか、当日のレートを待ってください。";
 "US dollar" = "米ドル";
 "Chinese yuan" = "人民元";
 "Hong Kong dollar" = "香港ドル";
@@ -1238,7 +1246,7 @@
 "Server replies" = "サーバーの応答";
 "Copy replies" = "応答をコピー";
 "No reply" = "応答なし";
-"Credentials are hidden. A reply can still show the account's email, plan or balance, so it is not in the shared diagnostics. Kept until the next check." = "認証情報は伏せています。応答にはアカウントのメールアドレス、プラン、残高が含まれることがあるため、共有用の診断情報には含めません。次のチェックで置き換わります。";
+"Credentials are hidden. A reply can show an email or balance, so it stays out of shared diagnostics." = "認証情報は伏せています。応答にメールアドレスや残高が含まれることがあるため、共有用の診断には含めません。";
 "%@ bytes, not text" = "%@ バイト（テキストではありません）";
 
 // Service status: why a read failed
@@ -1289,7 +1297,6 @@
 "Platform limits" = "プラットフォーム制限";
 "Monthly spend ceiling" = "月間支出上限";
 "Optional monthly billing ceiling in USD. When set, shows remaining credit against this limit." = "米ドル建ての任意の月間請求上限。設定すると、この上限に対する残りクレジットが表示されます。";
-"Optional" = "オプション";
 "Developer Platform" = "開発者プラットフォーム";
 "Team ID" = "チーム ID";
 "Found in the console.x.ai URL: /team/{team_id}/... Blank attempts auto-detection from session or uses default." = "console.x.ai の URL 内にあります: /team/{team_id}/... 空白の場合はセッションから自動検出を試みるか、デフォルトを使用します。";
@@ -1315,3 +1322,104 @@
 "These figures are what you reported. Pulse has not read them from the service." = "これらの金額は報告されたものです。Pulse はサービスから読み取っていません。";
 "No top-ups yet." = "チャージはまだありません。";
 "Top-up size" = "チャージの額";
+"Experimental" = "試験的な機能";
+"Liquid docking" = "しずくのような吸着";
+"Parts from and snaps to edges like a drop, and lags a little while dragged." = "しずくのように離れて吸い付き、ドラッグ中は少し遅れて付いてきます。";
+"These features are still being tuned and may change or be removed." = "これらの機能は調整中のため、今後変更または削除されることがあります。";
+"Test notification" = "テスト通知";
+"Send" = "送信";
+"Sends one now, so you can see that notifications reach you." = "通知を今すぐ1件送って、正しく届くか確認します。";
+"Sent. If nothing appeared, check Focus and System Settings › Notifications." = "送信しました。表示されない場合は、集中モードと「システム設定 › 通知」を確認してください。";
+"This is a test notification. Pulse's notifications look like this." = "これはテスト通知です。Pulse の通知はこのように表示されます。";
+"Pulse has not been allowed to post notifications yet. Press Send again to be asked." = "Pulse はまだ通知の送信を許可されていません。もう一度「送信」を押すと、再度確認されます。";
+
+/* Robot in the ring (Open Bot Avatar figures) */
+"Robot in the ring" = "リングにロボットを表示";
+
+/* Robot colour, personality and shape */
+"Robot colour" = "ロボットの色";
+"Robot figure" = "ロボットの姿";
+"Every figure shows the same states." = "どの姿でも表す状態は同じです。";
+"Replaces the provider's mark and shows what this account is doing. The figures are Open Bot Avatar by Dominik Scholz." = "プロバイダのマークの代わりに、このアカウントの状態をロボットで表示します。ロボットの姿は Dominik Scholz の Open Bot Avatar です。";
+"The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is; the fur is drawn by a Metal port of its renderer." = "リングのロボットの姿と動きは Dominik Scholz の Open Bot Avatar（MIT ライセンス）です。元のコードをそのまま動かし、毛並みは Metal に移植したレンダラーで描いています。";
+"Controller" = "ゲームコントローラー";
+"Barbell" = "バーベル";
+"Mug" = "マグカップ";
+"Lightbulb" = "電球";
+"Speech bubble" = "吹き出し";
+"Sprout" = "新芽";
+"Watering can" = "じょうろ";
+"Book" = "本";
+"Brain" = "脳";
+"Bull" = "雄牛";
+"Bunny" = "ウサギ";
+"Camera" = "カメラ";
+"Cat" = "ネコ";
+"Egg" = "たまご";
+"Ghost" = "おばけ";
+"Magnifying glass" = "虫めがね";
+"Paintbrush" = "絵筆";
+"Palette" = "パレット";
+"Rocket" = "ロケット";
+"Shield" = "盾";
+"Star" = "星";
+"Witch's hat" = "魔女の帽子";
+"Chosen so that neighbouring robots differ." = "隣り合うロボットが同じにならないように選ばれます。";
+"A colour of your own. The ring keeps its colour." = "選んだ色を使います。リングの色は変わりません。";
+"The provider's own colour. Where it has none, one that differs from neighbouring robots." = "プロバイダ自身のブランドカラーを使います。ない場合は、隣り合うロボットと異なる色を選びます。";
+"Material" = "質感";
+"Flat" = "フラット";
+"Fluffy" = "ふわふわ";
+"A note from the developer" = "開発者からのひとこと";
+"Don't show again" = "今後表示しない";
+"Close" = "閉じる";
+
+/* Star request: StarRequestBanner, AboutPane */
+"You have used Pulse for two weeks. If it has been useful, a star on GitHub helps others find it." = "Pulse をお使いいただいて 2 週間になります。お役に立っていれば、GitHub で Star を付けていただけると、より多くの人に届きます。";
+"Star on GitHub" = "GitHub で Star を付ける";
+"Support Pulse on Afdian" = "Afdian で Pulse を応援";
+"Stars help other people find Pulse." = "Star は、より多くの人が Pulse を知るきっかけになります。";
+
+/* Read usage from: every provider's route, picked or stated (2026-12-02) */
+"Uses the GitHub account you sign in to below." = "下でサインインした GitHub アカウントを使います。";
+"API key and address" = "API キーとアドレス";
+"Asks the address you enter below, with its key." = "下で入力したアドレスに、そのキーで問い合わせます。";
+"Uses the session read from your browser below." = "下でブラウザから読み取ったセッションを使います。";
+"Uses the key you enter below." = "下で入力したキーを使います。";
+"Saved login" = "この Mac に保存されたログイン";
+"Sign-in in Pulse" = "Pulse でのサインイン";
+"IDE's saved quota" = "IDE が保存した利用枠";
+"Cursor editor's login" = "Cursor エディタのログイン";
+"Uses the key when it answers, else the console session." = "まずキーで読み取り、応答がないときはコンソールのセッションを使います。";
+"Uses the browser session, else the login the Open Design app saved." = "まずブラウザのセッションを使い、ないときは Open Design App が保存したログインを使います。";
+"Reads the quota the IDE saved, else asks JetBrains once you sign in." = "まず IDE が保存した利用枠を読み、ないときはサインイン後に JetBrains に問い合わせます。";
+"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "まず Pulse でサインインした Cursor アカウントを使い、ないときは Cursor エディタのログインを使います。";
+"Uses the key you entered, else the login saved on this Mac." = "まず入力したキーを使い、ないときはこの Mac に保存されたログインを使います。";
+"Uses the key you entered, or the one OpenCode saved." = "入力したキー、または OpenCode が保存したキーを使います。";
+"Uses only the key you entered." = "入力したキーだけを使います。";
+"Uses the key file a GLM tool saved on this Mac." = "GLM 関連のツールがこの Mac に保存したキーファイルを使います。";
+"Uses the login %@ saved on this Mac." = "%@ がこの Mac に保存したログインを使います。";
+"Reads only the quota the IDE saved." = "IDE が保存した利用枠だけを読み取ります。";
+"Asks JetBrains with the account you signed in to." = "サインインしたアカウントで JetBrains に問い合わせます。";
+"Asks Cursor with the account you signed in to." = "サインインしたアカウントで Cursor に問い合わせます。";
+
+/* Model prices you set (2026-12-02) */
+"From this Mac's %@ logs, priced at published API rates." = "この Mac の %@ のログを公開されている API 料金で換算しています。";
+"Read from local records and exports, priced at published API rates." = "ローカルの記録と書き出しから読み取り、公開されている API 料金で換算します。";
+"Usage records, estimated at published API rates—not an actual bill." = "使用記録を公開されている API 料金で概算した金額です。";
+"Some models use prices you set." = "一部のモデルには自分で設定した価格を使っています。";
+"Price" = "価格";
+"Set a price…" = "価格を設定…";
+"Change…" = "変更…";
+"Restore default" = "デフォルトに戻す";
+"Cache write" = "キャッシュ書き込み";
+"US dollars per million tokens. A cache rate left empty is charged at the input rate." = "100 万トークンあたりの米ドルです。キャッシュの価格を空欄にすると入力の価格で計算します。";
+"Set by you. Every amount for this model uses it." = "自分で設定した価格です。このモデルの金額はすべてこの価格で計算します。";
+"The published rate, from models.dev." = "models.dev に公開されている価格です。";
+"The rate on the maker's own price page." = "提供元の公式サイトに掲載されている価格です。";
+"Reading prices…" = "価格を読み取り中…";
+"No published price, so its tokens are counted without money. Set one to price them." = "公開されている価格がないため、トークン数だけを数え、金額は出しません。価格を設定すると金額を計算します。";
+"Optional" = "任意";
+"Prices you set" = "自分で設定した価格";
+"Restore every default" = "すべてデフォルトに戻す";
+"Restore all" = "すべて戻す";

@@ -81,8 +81,8 @@ struct XAIUsageTests {
 
     @Test("Extracts team ID from cookie header")
     func extractsTeamId() {
-        let cookie = "sso=abc; last-team-id=e5443b57-7f7b-430f-80a7-3559b8ab8719; cf_clearance=xyz"
-        #expect(XAIWebLogin.teamId(from: cookie) == "e5443b57-7f7b-430f-80a7-3559b8ab8719")
+        let cookie = "sso=abc; last-team-id=00000000-0000-4000-8000-000000000001; cf_clearance=xyz"
+        #expect(XAIWebLogin.teamId(from: cookie) == "00000000-0000-4000-8000-000000000001")
 
         let cookieWithoutTeam = "sso=abc; cf_clearance=xyz"
         #expect(XAIWebLogin.teamId(from: cookieWithoutTeam) == nil)
@@ -199,16 +199,5 @@ struct XAIUsageTests {
         #expect(snapshot.extras.count == 1)
         #expect(snapshot.extras[0].title == "Monthly spend")
         #expect(snapshot.extras[0].value == "$7.95")
-    }
-
-    @Test("Live Edge session discovery and balance test")
-    func liveSessionDiscovery() async {
-        guard let session = XAIWebLogin.session() else { return }
-        #expect(session.browser == .edge || session.browser == .chrome)
-        #expect(session.teamId == "e5443b57-7f7b-430f-80a7-3559b8ab8719")
-        let service = XAIUsageService(teamId: session.teamId)
-        let usage = await service.fetch()
-        #expect(usage.state == .live)
-        #expect(usage.creditRemaining?.amount == 5.0)
     }
 }

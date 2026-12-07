@@ -24,9 +24,13 @@ struct OpenCodeConsoleGroup: View {
             SettingsGroup(String.localized("OpenCode console")) {
                 SettingsRow(
                     String.localized("Account request log"),
-                    subtitle: [message ?? (hasSession
-                        ? String.localized("Kept. The detailed card reads every request on the account with it.")
-                        : Self.hint), cardHint].compactMap { $0 }.joined(separator: " ")
+                    subtitle: Self.joined(
+                        message ?? (hasSession
+                            ? String.localized("Kept. The detailed card reads every request on the account with it.")
+                            : Self.hint),
+                        cardHint
+                    ),
+                    symbol: "globe"
                 ) {
                     HStack(spacing: 8) {
                         if isReading { ProgressView().controlSize(.small) }
@@ -39,7 +43,7 @@ struct OpenCodeConsoleGroup: View {
                 }
             }
 
-            Text(localized: "The request log OpenCode's console keeps for 30 days — every machine and every app on the account, and what each request cost — and the plan's limits, when no key is set or the key is turned away. Pulse keeps only the console's sign-in cookies, encrypted on this Mac.")
+            Text(localized: "OpenCode's console keeps 30 days of requests: every machine and app on the account, and what each cost. It also gives the plan's limits when no key is set or the key is refused. Pulse keeps only the console's sign-in cookies, encrypted on this Mac.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -51,8 +55,8 @@ struct OpenCodeConsoleGroup: View {
     /// card is the only place it shows, and a read that changed nothing on
     /// screen reads as a read that did nothing.
     private var cardHint: String? {
-        guard hasSession, !settings.showsDetailedCard(for: AccountKey(.openCodeGo)) else { return nil }
-        return String.localized("Turn on Detailed card above to see the request log on the card.")
+        guard hasSession, settings.cardParts(for: AccountKey(.openCodeGo)).isDisjoint(with: CardPart.history) else { return nil }
+        return String.localized("Turn on Today, 7 days and 31 days under Card contents to see the request log on the card.")
     }
 
     /// Which browser is about to be opened, and whether it will ask for the
@@ -117,5 +121,12 @@ struct OpenCodeConsoleGroup: View {
         hasSession = OpenCodeConsole.hasSession
         message = nil
         onSessionChange()
+    }
+
+    /// Joins two sentences without adding an extra space after a Chinese full stop (`。`).
+    private static func joined(_ first: String, _ second: String?) -> String {
+        guard let second, !second.isEmpty else { return first }
+        guard !first.isEmpty else { return second }
+        return first.hasSuffix("。") ? first + second : first + " " + second
     }
 }

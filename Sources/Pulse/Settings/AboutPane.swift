@@ -8,7 +8,7 @@ struct AboutPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             SettingsGroup {
-                SettingsRow(String.localized("Version"), subtitle: updateSubtitle) {
+                SettingsRow(String.localized("Version"), subtitle: updateSubtitle, symbol: "info.circle") {
                     if update.canCheck {
                         // Sparkle puts up its own window with whatever it
                         // finds, so this is the same button either way — there
@@ -32,7 +32,8 @@ struct AboutPane: View {
 
                     SettingsRow(
                         String.localized("Check automatically"),
-                        subtitle: String.localized("Every two hours. Updates are offered, never installed on their own.")
+                        subtitle: String.localized("Checks every two hours."),
+                        symbol: "arrow.triangle.2.circlepath"
                     ) {
                         Toggle("", isOn: Binding(
                             get: { update.checksAutomatically },
@@ -47,7 +48,8 @@ struct AboutPane: View {
 
                 SettingsRow(
                     String.localized("Usage data"),
-                    subtitle: String.localized("Read from each provider's own account. Pulse shows the figures they report; where it has to infer one, the figure itself says so.")
+                    subtitle: String.localized("Read from each provider's own account. Pulse shows the figures they report; where it has to infer one, the figure itself says so."),
+                    symbol: "gauge.with.dots.needle.50percent"
                 ) {
                     EmptyView()
                 }
@@ -59,10 +61,39 @@ struct AboutPane: View {
                 // and half of them will want to type it rather than click.
                 SettingsRow(
                     String.localized("Source code"),
-                    subtitle: "github.com/qunqin24/Pulse"
+                    subtitle: "github.com/qunqin24/Pulse",
+                    icon: "github"
                 ) {
                     Button(String.localized("Open")) {
-                        NSWorkspace.shared.open(URL(string: "https://github.com/qunqin24/Pulse")!)
+                        NSWorkspace.shared.open(StarRequest.repository)
+                    }
+                }
+
+                SettingsRowDivider()
+
+                // Always here, whether or not the one-time banner was shown
+                // (`StarRequest`).
+                SettingsRow(
+                    String.localized("Star on GitHub"),
+                    subtitle: String.localized("Stars help other people find Pulse."),
+                    symbol: "star"
+                ) {
+                    Button(String.localized("Open")) {
+                        NSWorkspace.shared.open(StarRequest.repository)
+                    }
+                }
+
+                SettingsRowDivider()
+
+                // The address as the subtitle, like the source code's: it is
+                // where the button goes, and some will rather type it.
+                SettingsRow(
+                    String.localized("Support Pulse on Afdian"),
+                    subtitle: "afdian.com/a/qunqin",
+                    symbol: "heart"
+                ) {
+                    Button(String.localized("Open")) {
+                        NSWorkspace.shared.open(Self.afdian)
                     }
                 }
             }
@@ -70,7 +101,8 @@ struct AboutPane: View {
             SettingsGroup(String.localized("Credits")) {
                 SettingsRow(
                     "Vinz (@hivinz_)",
-                    subtitle: String.localized("Panel design inspired by Vinz's work shared on X.")
+                    subtitle: String.localized("Panel design inspired by Vinz's work shared on X."),
+                    symbol: "paintbrush.pointed"
                 ) {
                     Button(String.localized("Open")) {
                         NSWorkspace.shared.open(
@@ -83,24 +115,24 @@ struct AboutPane: View {
 
                 SettingsRow(
                     "Lobe Icons",
-                    subtitle: String.localized("Provider marks from github.com/lobehub/lobe-icons.")
+                    subtitle: String.localized("Provider marks from github.com/lobehub/lobe-icons."),
+                    symbol: "square.grid.2x2"
                 ) {
                     EmptyView()
                 }
 
                 SettingsRowDivider()
 
-                // Credited for the same reason the icons above are: it is
-                // somebody else's work, shipped here. What that data is and
-                // where it came from: Docs/decisions/bot-mark-geometry.md.
+                // The original's own renderer runs here, and said so: the
+                // figures and their motion are Dominik Scholz's design, not
+                // Pulse's.
                 SettingsRow(
-                    "Morph Bot",
-                    subtitle: String.localized("The animated marks are a port of github.com/iduu/grokbot-animation, itself a study of the bot on x.ai.")
+                    "Open Bot Avatar",
+                    subtitle: String.localized("The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is; the fur is drawn by a Metal port of its renderer."),
+                    symbol: "theatermasks"
                 ) {
                     Button(String.localized("Open")) {
-                        NSWorkspace.shared.open(
-                            URL(string: "https://github.com/iduu/grokbot-animation")!
-                        )
+                        NSWorkspace.shared.open(URL(string: "https://github.com/DominikScholz/open-bot-avatar")!)
                     }
                 }
             }
@@ -123,6 +155,9 @@ struct AboutPane: View {
         if !update.canCheck { return .localized("Built from source — no update check.") }
         return .localized("\(Self.version) · up to date")
     }
+
+    /// The author's Afdian page, the same one the README links to.
+    static let afdian = URL(string: "https://afdian.com/a/qunqin")!
 
     private static var version: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1 (prototype)"

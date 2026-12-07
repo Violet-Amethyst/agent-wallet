@@ -1,6 +1,6 @@
 # Agent Wallet 产品身份与上游跟进
 
-日期：2026-10-22。基线是本地 `main` `3221bfb`。Pulse **1.12.2** 在 `085dff7`。1.12.3 的计价和进程修复已 cherry-pick：`bfd74ce`（上游 `547b57c`）、`3221bfb`（上游 `a53a5ca`）。`VERSION` 仍是 **1.12.2**。未接 `acd02a3`（版本号与更新说明）和 `8410d08`（三份 appcast）。上游 `main` 当时在 `8410d08`。
+日期：2026-12-07。已合入 Pulse **1.19.0**（上游 `7e24822`），合并在分支 `sync/pulse-1.19`。`VERSION` 仍是 **1.12.2**，三份 appcast、`CHANGELOG.md`、五份 README 都是我们自己的；没有接上游的 `README.ru.md` 和 `Messages/`（Pulse 的更新说明）。上一次合并是 2026-10-22 的 1.12.2（`085dff7`）加 1.12.3 的两个 cherry-pick。
 
 本文是以后跟 Pulse、对照 CodexBar 时的现行约定。行为以代码为准；本文和代码冲突时，先改本文。`Docs/ROADMAP_AND_LEARNING_PATH.md`、`Docs/research/`、`Docs/reference/ARCHIVE_REPORT.md` 是当时的记录，数字、默认值和文件名以本文为准。
 
@@ -95,11 +95,17 @@ DEBUG 夹具在 `WalletFixtures.swift`，只在调试构建里出现，不写入
 
 ## 跟 Pulse 时直接接的部分
 
-服务商解析、cookie、额度窗口字段、Token spend 的计价和缓存版本、通知规则、上游自己的本地化键、液态玻璃、Bot mark、多显示器跟随、自适应刷新。这些改动落在我们没有改写语义的文件上时，按上游合入。
+服务商解析、cookie、额度窗口字段、Token spend 的计价和缓存版本、通知规则、上游自己的本地化键、液态玻璃、圆环里的机器人（Open Bot Avatar，取代了原来的 Bot mark）、多显示器跟随、自适应刷新。这些改动落在我们没有改写语义的文件上时，按上游合入。
+
+1.19 合并时的取舍：
+
+- **跟上游的部分**：新服务商（openDesign、TrustedRouter、SiliconFlow 国际与国内、Tripo、WorkBuddy、Helmcode）、`CZstd`、实验性设置页、卡片默认显示套餐和更新时间、按账号分的卡片部件，以及「只有服务商说用完才画成用完」的 `UsageTint.color(for:isSpent:warningAt:)`——达到 100% 但服务商没说用完的额度画红，不画暗红。WorkBuddy 的 `rewardCredits` 在钱包映射里算长周期额度。
+- **不跟上游的部分**：圆环保留我们画在外圈的长周期光环，不用上游的内圈第二环；坞保留按位置摆放的双列 / 三段 `ZStack`，不用上游的 stack 布局；收起后的边条默认不跟着用尽变色（`dockShowsAlertColor` 为 false）；`.openAI`、`.xai`、Qoder CN 桌面读取、SweetCookieKit 原样保留。
+- **窗口尺寸的测试按我们的几何改过**：`DetailCardAnchorTests` 横向用 `maximumThickness`（第二条轨道），`RailGeometryTests` 的最大长度要再加 `actionAreaLength`（设置和退出键）。
 
 2026-10-22 的 1.12.3 属于这一类，并且已经接上：`ModelPrices` 把 Antigravity 的 `gemini-3.8-flash-n`、`-control`、`-xpe` 按 `gemini-3.8-flash` 计价，`AgentCache` 从 11 升到 12，`BoundedProcess` 在输出上限处截断当前这块数据。同一天留下了版本号、更新说明和 appcast。
 
-`VERSION` 和三份 `appcast*.xml` 是 Pulse 的发版公告。应用里的更新源仍是 `https://raw.githubusercontent.com/qunqin24/Pulse/main/`（`AppUpdate.FeedHost`）。把公告原样接进来，等于让这份钱包去下载 Pulse 的安装包。代码修复可以进；版本号和 appcast 按我们自己的发布再写。
+`VERSION` 和三份 `appcast*.xml` 是 Pulse 的发版公告。应用里的更新源仍是 `https://raw.githubusercontent.com/qunqin24/Pulse/main/`（`AppUpdate.FeedHost`），更新说明（`UpdateMessage.base`）和请求点星（`StarRequest.repository`）也还指向 Pulse 的仓库。把公告原样接进来，等于让这份钱包去下载 Pulse 的安装包。代码修复可以进；版本号和 appcast 按我们自己的发布再写。
 
 ## 对照 CodexBar 时怎么跟
 
@@ -113,4 +119,4 @@ CodexBar 更新了，先看它是否改到我们正在用的合同：Qoder 的�
 2. 先看这些路径有没有被上游改到：`Sources/Pulse/Wallet/`、`Panel/UsageDockView.swift`、`Panel/UsageRingView.swift`、`Panel/UsageDetailCard.swift`、`Panel/FloatingPanelController.swift`、`Panel/FloatingUsagePanelContent.swift`、`Panel/FloatingUsagePanelView.swift`、`App/AppSettings.swift` 与 `AppSettings+Panel.swift` 里的 `usesDualTrackDock`、`Settings/AppearancePane.swift`、`Settings/PlacementPane.swift`，以及上一节列出的自有读取。
 3. 冲突时留下：钱包映射、双列几何、`actionAreaLength`、`actionPositions`、命中测试里的 `isMoney`、`.openAI` / `.xai` / Qoder CN。上游对玻璃、刷新、多显示器、计价的修改留在旁边，不要为了消冲突整文件选用上游。
 4. 跑上面的测试过滤。几何测试失败就还没合完。
-5. 文档：改到了身份，就改本文。上游主题文档（`Docs/providers/`、`token-spend.md` 等）可以跟着上游走。`Docs/README.md` 里曾经列过、树里已经没有的 `wallet-ui-v0.md`、`wallet-ui-gap-analysis.md`、`wallet-provider-audit.md`、`api-capability-investigation.md`，不要当作现行规格找回来；现行规格是本文。`window-starter.md` 和 `update-mirror.md` 相对上游缺失，但窗口启动器和更新代码还在，缺的是文档，不是产品决定。
+5. 文档：改到了身份，就改本文。上游主题文档（`Docs/providers/`、`token-spend.md` 等）可以跟着上游走。`Docs/README.md` 里曾经列过、树里已经没有的 `wallet-ui-v0.md`、`wallet-ui-gap-analysis.md`、`wallet-provider-audit.md`、`api-capability-investigation.md`，不要当作现行规格找回来；现行规格是本文。`update-mirror.md` 相对上游缺失，但更新代码还在，缺的是文档，不是产品决定。

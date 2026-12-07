@@ -31,8 +31,6 @@ struct KimiCodeParsingTests {
         return Calendar(identifier: .gregorian).date(from: components)!
     }
 
-    // MARK: - Two kinds of limit
-
     /// `limits[]` are read as the service states them; `usage` is the weekly
     /// allowance, which reports a reset and **no length** because the window
     /// rolls. A third `limits[]` entry with a time unit nobody documented is
@@ -81,8 +79,6 @@ struct KimiCodeParsingTests {
         #expect(KimiCodeUsageService.windows(from: reply).map(\.usedFraction).allSatisfy { $0 > 0 })
     }
 
-    // MARK: - Nothing reported
-
     /// No `used`, no `remaining` on a `limits[]` entry — nothing to subtract
     /// and nothing to read directly, so it is dropped rather than shown as an
     /// empty or full ring. `usage` being `null` drops the weekly row the same
@@ -94,8 +90,6 @@ struct KimiCodeParsingTests {
         #expect(KimiCodeUsageService.planName(reply.user?.membership?.level) == nil)
     }
 
-    // MARK: - Exhausted
-
     @Test("Spent is the arithmetic here: used at or over the limit is exhausted")
     func exhaustedWeeklyAllowance() throws {
         let windows = KimiCodeUsageService.windows(from: try Self.reply("kimi-code-exhausted"))
@@ -104,8 +98,6 @@ struct KimiCodeParsingTests {
         #expect(weekly.isExhausted)
         #expect(KimiCodeUsageService.planName("LEVEL_ADVANCED") == "Advanced")
     }
-
-    // MARK: - Duration units and edge cases
 
     @Test("Minutes and seconds convert to the same seconds a hard-coded window would")
     func minutesAndSecondsConvert() throws {
@@ -143,8 +135,6 @@ struct KimiCodeParsingTests {
         #expect(KimiCodeUsageService.windows(from: reply).isEmpty)
     }
 
-    // MARK: - Plan names
-
     @Test("The LEVEL_ prefix is dropped and the rest is tidied; unfamiliar tiers pass through")
     func planNameMapping() {
         #expect(KimiCodeUsageService.planName("LEVEL_INTERMEDIATE") == "Intermediate")
@@ -153,8 +143,6 @@ struct KimiCodeParsingTests {
         #expect(KimiCodeUsageService.planName("") == nil)
         #expect(KimiCodeUsageService.planName(nil) == nil)
     }
-
-    // MARK: - Unreadable reply
 
     /// The same decode `fetch()` relies on: a reply that fails to parse at all
     /// becomes `.unreadableReply` there. The HTTP status mapping (401 / 403 /
@@ -166,5 +154,38 @@ struct KimiCodeParsingTests {
         #expect(throws: (any Error).self) {
             try JSONDecoder().decode(KimiCodeUsageService.Reply.self, from: Data("not json at all".utf8))
         }
+    }
+
+    /// A reporter's reply of 2026-11-17, as posted on #112: `usage` gone,
+    /// `usages` carrying the month for Kimi Code and for everything together.
+    @Test("The monthly allowances in usages follow the five-hour limit, Code before Total")
+    func monthlyUsages() throws {
+        let windows = KimiCodeUsageService.windows(from: try Self.reply("kimi-code-monthly"))
+
+        // `limit_5h` repeats `limits[0]` and is not read a second time.
+        #expect(windows.map(\.id) == ["limit.0.18000", "month.code", "month.total"])
+        #expect(windows.map(\.kind) == [.fiveHour, .monthly, .monthly])
+        #expect(windows.map(\.scope) == [nil, "Code", "Total"])
+
+        #expect(abs(windows[0].usedFraction - 0.28) < 0.000_001)
+        #expect(abs(windows[1].usedFraction - 0.7023) < 0.000_001)
+        #expect(abs(windows[2].usedFraction - 0.7723) < 0.000_001)
+
+        // The reply states a reset and no length: thirty days only sort.
+        #expect(windows[1...].allSatisfy { !$0.reportsLength && $0.windowSeconds == 30 * 86_400 })
+        #expect(windows[1].resetsAt == Self.dateComponents(2026, 11, 20, 0, 0))
+        #expect(windows[1...].allSatisfy { $0.elapsedFraction(at: Date()) == nil })
+    }
+
+    @Test("A monthly allowance without a ratio draws nothing, and a full one is exhausted")
+    func monthlyEdges() throws {
+        let reply = try JSONDecoder().decode(KimiCodeUsageService.Reply.self, from: Data(#"""
+        {"usages": {"limit_month_code": {"reset_time": "2026-11-20T00:00:00Z"},
+                    "limit_month_total": {"used_ratio": 1.0}}}
+        """#.utf8))
+        let windows = KimiCodeUsageService.windows(from: reply)
+        #expect(windows.map(\.id) == ["month.total"])
+        #expect(windows[0].isExhausted)
+        #expect(windows[0].resetsAt == nil)
     }
 }

@@ -25,6 +25,12 @@ struct AccountConnectionGroup: View {
     @FocusState private var credentialFocused: Bool
     @FocusState private var addressFocused: Bool
 
+    /// Whether the latest reading says the stored login no longer works.
+    static func isSignedOut(_ usage: ProviderUsage?) -> Bool {
+        guard case .unavailable(.signedOut) = usage?.state else { return false }
+        return true
+    }
+
     @ViewBuilder
     var body: some View {
         if hasConnectionControls {
@@ -46,12 +52,19 @@ struct AccountConnectionGroup: View {
         let source = settings.source(for: account)
 
         return SettingsGroup(String.localized("Connection")) {
-            // A account.provider with a single route gets told, not asked. A picker
+            // **Every provider's group starts with this row** (2026-12-02):
+            // a picker where there is more than one route, and the one route
+            // stated where there is not (`Provider.statedRoute`) — a picker
             // with one entry is a control that cannot do anything.
+            // Primary only: an added account is read with the login Pulse
+            // holds for it (`fetchAdded`) or, for a gateway, its own address
+            // and key, so naming the first account's route there would be
+            // naming a credential it never touches.
             if account.isPrimary, account.provider.hasSourceChoice {
                 SettingsRow(
                     String.localized("Read usage from"),
-                    subtitle: source.detail(for: account.provider)
+                    subtitle: source.detail(for: account.provider),
+                    symbol: "point.3.connected.trianglepath.dotted"
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.source(for: account) },
@@ -74,7 +87,20 @@ struct AccountConnectionGroup: View {
                     .labelsHidden()
                     .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
                 }
-            } else if account.provider == .copilot {
+            } else if account.isPrimary, let route = account.provider.statedRoute {
+                SettingsRow(String.localized("Read usage from"), subtitle: route.note, symbol: "point.3.connected.trianglepath.dotted") {
+                    Text(route.name)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
+                }
+            }
+            if showsRouteRow, hasRowsAfterRoute {
+                SettingsRowDivider()
+            }
+
+            if account.provider == .copilot {
                 // A sign-in, not a pasted token. The endpoint would accept the
                 // one `gh` holds, but that carries `repo` and `workflow` — the
                 // run of someone's source code, handed over to draw a
@@ -83,8 +109,9 @@ struct AccountConnectionGroup: View {
                     String.localized("GitHub account"),
                     subtitle: signIn.githubError
                         ?? (credentials.savedKey.isEmpty
-                            ? String.localized("Opens GitHub's own page. Pulse asks to read your profile, nothing else.")
-                            : String.localized("Signed in. Pulse holds a read-only token for this Mac."))
+                            ? String.localized("Authorize on GitHub's page. Pulse asks only to read your profile.")
+                            : String.localized("Signed in. Pulse holds a read-only token for this Mac.")),
+                    symbol: "person.crop.circle"
                 ) {
                     if signIn.githubTask != nil {
                         Button(String.localized("Cancel")) { signIn.endGitHubSignIn() }
@@ -102,7 +129,8 @@ struct AccountConnectionGroup: View {
 
                     SettingsRow(
                         String.localized("Code"),
-                        subtitle: String.localized("Copied — paste it on the page that opened.")
+                        subtitle: String.localized("Copied — paste it on the page that opened."),
+                        symbol: "number"
                     ) {
                         HStack(spacing: 10) {
                             Text(githubPrompt.userCode)
@@ -117,16 +145,18 @@ struct AccountConnectionGroup: View {
                         }
                     }
                 }
+            } else if account.isPrimary, ProviderSignInModel.primarySignIns.contains(account.provider) {
+                primarySignInRow
             }
 
-            // **Its own `if`, not the tail of that chain.** A provider can want
-            // both a route picker *and* a credential — Volcengine does: the
-            // `arkcli` route needs nothing pasted and the signed-endpoint route
-            // needs an access key pair. Chained behind `hasSourceChoice` the
-            // field was never drawn at all, so the endpoint route it belongs to
-            // could not be configured from Settings by any means. A divider
-            // where both are shown, and none where the picker was not.
-            if account.provider.hasSourceChoice, account.provider.usesAPIKey {
+            // **The key is its own `if`, not the tail of a chain.** A provider
+            // can want both a route picker *and* a credential — Volcengine
+            // does: the `arkcli` route needs nothing pasted and the
+            // signed-endpoint route needs an access key pair. Chained behind
+            // the picker the field was never drawn at all, so the endpoint
+            // route it belongs to could not be configured from Settings.
+            if (account.provider == .copilot || isPrimarySignIn),
+               account.provider.usesServerAddress || account.provider.usesAPIKey {
                 SettingsRowDivider()
             }
 
@@ -146,6 +176,10 @@ struct AccountConnectionGroup: View {
             }
             if account.provider == .stepFun {
                 StepFunSiteRow(account: account, settings: settings, credentials: credentials)
+                SettingsRowDivider()
+            }
+            if let sites = account.provider.profile?.sites, sites.count > 1 {
+                ProfileSiteRow(account: account, sites: sites, settings: settings, credentials: credentials)
                 SettingsRowDivider()
             }
             // Above the key: which site decides which key the field holds.
@@ -179,7 +213,8 @@ struct AccountConnectionGroup: View {
                                     : account.provider == .xai
                                         ? String.localized("Management Key (optional)")
                                         : String.localized("API key"),
-                    subtitle: Self.keySubtitle(for: account.provider, minimaxSite: settings.minimaxSite)
+                    subtitle: Self.keySubtitle(for: account.provider, minimaxSite: settings.minimaxSite),
+                    symbol: "key"
                 ) {
                     HStack(spacing: 8) {
                         Group {
@@ -224,7 +259,8 @@ struct AccountConnectionGroup: View {
                         // keychain, and being told a second before the dialog
                         // appears is the difference between a step and a scare.
                         subtitle: credentials.sessionMessage
-                            ?? Self.browserHint(settings.sessionBrowser(for: account), for: account.provider)
+                            ?? Self.browserHint(settings.sessionBrowser(for: account), for: account.provider),
+                        symbol: "globe"
                     ) {
                         HStack(spacing: 8) {
                             Picker("", selection: Binding(
@@ -234,7 +270,7 @@ struct AccountConnectionGroup: View {
                                     credentials.sessionMessage = nil
                                 }
                             )) {
-                                Text(localized: "Automatic").tag(BrowserCookies.Browser?.none)
+                                Text(Self.defaultBrowserLabel(for: account.provider)).tag(BrowserCookies.Browser?.none)
 
                                 // Only what is actually installed. A browser
                                 // that isn't there is a choice that can only
@@ -253,27 +289,6 @@ struct AccountConnectionGroup: View {
 
                             Button(String.localized("Read")) { credentials.readSession(for: account) }
                         }
-                    }
-                }
-            } else {
-                // One route, so it is stated rather than offered — but what
-                // that route is differs: a server one of them runs while it is
-                // open, a login the others already saved. The wording belongs
-                // to the provider (`Provider.soleRoute`), where the switch is
-                // exhaustive: this was a ternary that gave every provider but
-                // Cursor Antigravity's sentence.
-                // Primary only. What this row names is the login the
-                // provider's own tool stored, and an account Pulse signed in
-                // to itself does not use it — `fetchAdded` goes straight over
-                // HTTP with the token Pulse holds. Stating the CLI's route
-                // there would name a credential this account never touches.
-                if account.isPrimary, let route = account.provider.soleRoute {
-                    SettingsRow(String.localized("Read usage from"), subtitle: route.note) {
-                        Text(route.name)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: SettingsLayout.controlWidth, alignment: .trailing)
                     }
                 }
             }
@@ -299,14 +314,76 @@ struct AccountConnectionGroup: View {
         }
     }
 
+    /// The first account's own sign-in: Grok Bot's Cursor account, JetBrains
+    /// AI's JetBrains account.
+    ///
+    /// A stored login that has expired or been refused is still stored:
+    /// "Signed in" with only Sign out would leave no way forward on this row,
+    /// so it offers a fresh sign-in too.
+    private var primarySignInRow: some View {
+        let provider = account.provider
+        let hasLogin = signIn.hasPrimaryLogin(provider)
+        let loginLapsed = hasLogin && Self.isSignedOut(store.usage[account.id])
+        let jetBrains = provider == .jetBrainsAI
+        return SettingsRow(
+            jetBrains ? String.localized("JetBrains account") : String.localized("Cursor account"),
+            subtitle: signIn.primaryError(provider)
+                ?? (loginLapsed
+                    ? String.localized("The saved login has expired or was refused. Sign in again.")
+                    : hasLogin
+                    ? String.localized("Signed in. Pulse holds the token for this Mac.")
+                    : jetBrains
+                    ? String.localized("Optional. Without it, Pulse reads only the quota the IDE saved.")
+                    : String.localized("Optional. Without it, Pulse reads the Cursor editor's login.")),
+            symbol: "person.crop.circle"
+        ) {
+            if signIn.isSigningInPrimary(provider) {
+                Button(String.localized("Cancel")) { signIn.cancelSignIn() }
+            } else if hasLogin {
+                HStack(spacing: 8) {
+                    if loginLapsed {
+                        Button(String.localized("Sign in again…")) {
+                            signIn.signIn(to: provider, replacing: account)
+                        }
+                        .disabled(signIn.signingIn != nil)
+                    }
+                    Button(String.localized("Sign out")) { signIn.signOutOfPrimary(provider) }
+                }
+            } else {
+                Button(String.localized("Sign in…")) {
+                    signIn.signIn(to: provider, replacing: account)
+                }
+                .disabled(signIn.signingIn != nil)
+            }
+        }
+    }
+
+    /// The first row: a picker or a stated route.
+    private var showsRouteRow: Bool {
+        account.isPrimary && (account.provider.hasSourceChoice || account.provider.statedRoute != nil)
+    }
+
+    /// The first account's own sign-in row (`primarySignInRow`).
+    private var isPrimarySignIn: Bool {
+        account.isPrimary && ProviderSignInModel.primarySignIns.contains(account.provider)
+    }
+
+    /// Whether a row of the group's own follows the route row: a sign-in,
+    /// an address, a site or a key. The balance and status-line rows bring
+    /// their own dividers.
+    private var hasRowsAfterRoute: Bool {
+        account.provider == .copilot || isPrimarySignIn
+            || account.provider.usesServerAddress || account.provider.usesAPIKey
+    }
+
     /// Whether the card has anything to put in it — the same
-    /// four questions it asks, answered before the heading is drawn.
+    /// questions it asks, answered before the heading is drawn.
     private var hasConnectionControls: Bool {
-        guard account.isPrimary else { return false }
-        if account.provider.hasSourceChoice { return true }
-        if account.provider == .copilot { return true }
-        if account.provider.usesAPIKey { return true }
-        return account.isPrimary && account.provider.soleRoute != nil
+        // A gateway's added account has an address and a key of its own.
+        guard account.isPrimary || account.provider.addsAccountsByAddress else { return false }
+        if showsRouteRow { return true }
+        if account.provider == .copilot || account.provider == .grokBot { return true }
+        return account.provider.usesAPIKey
     }
 
     /// What to say under the key field.
@@ -360,7 +437,7 @@ struct AccountConnectionGroup: View {
         // organisation and nothing on this Mac carries one. Optional, like
         // Volcengine's: without it Pulse reads the plan Devin's own app saved.
         case .devin:
-            .localized("A Bearer token from app.devin.ai, then a space, then your organization. Optional — Pulse can read what Devin's app saved. Stored encrypted on this Mac.")
+            .localized("A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac.")
         default:
             .localized("Stored encrypted on this Mac.")
         }
@@ -372,31 +449,37 @@ struct AccountConnectionGroup: View {
         // A `localStorage` entry is not encrypted, so nothing is ever asked
         // for and the hint must not say it might be.
         guard provider.usesSessionCookie else {
-            if let chosen { return String.localized("Only \(chosen.name).") }
-            guard let first = ChromiumLocalStorage.present().first else {
-                return String.localized("Finds it in the browser you signed in with.")
+            guard let browser = chosen ?? defaultBrowser(for: provider) else {
+                return String.localized("Pulse can't read your default browser. Choose a browser from the list.")
             }
-            return String.localized("Starts with \(first.name).")
+            return String.localized("Only \(browser.name).")
         }
 
         // Named, it is the only one opened — the rest are not tried, so a
         // failure is reported rather than answered from a browser the user
         // never signed in to. That is the same bargain `UsageSource` makes.
-        if let chosen {
-            return chosen.promptsForKeychain
-                ? String.localized("Only \(chosen.name). It will ask for the keychain.")
-                : String.localized("Only \(chosen.name).")
+        // Default browser is one browser too: the rest are not tried.
+        guard let browser = chosen ?? defaultBrowser(for: provider) else {
+            return String.localized("Pulse can't read your default browser. Choose a browser from the list.")
         }
+        return browser.promptsForKeychain
+            ? String.localized("Only \(browser.name). It will ask for the keychain.")
+            : String.localized("Only \(browser.name).")
+    }
 
-        guard let first = BrowserCookies.present().first else {
-            return String.localized("Finds it in the browser you signed in with.")
-        }
+    /// This Mac's default browser, when Pulse can read this provider's
+    /// sign-in from it: any browser for a cookie, a Chromium one for Devin's
+    /// `localStorage`.
+    private static func defaultBrowser(for provider: Provider) -> BrowserCookies.Browser? {
+        BrowserCookies.defaultOnly(
+            among: provider.usesSessionCookie ? BrowserCookies.present() : ChromiumLocalStorage.present()
+        ).first
+    }
 
-        // "Starts with", not "looks in": if the session isn't there the rest
-        // are tried too, and a hint that promised one browser and then reported
-        // another reads as the app having ignored it.
-        return first.promptsForKeychain
-            ? String.localized("Starts with \(first.name). It will ask for the keychain.")
-            : String.localized("Starts with \(first.name).")
+    /// The first entry of the browser menu: "Default browser", with its name
+    /// when Pulse can read it.
+    private static func defaultBrowserLabel(for provider: Provider) -> String {
+        guard let browser = defaultBrowser(for: provider) else { return String.localized("Default browser") }
+        return String.localized("Default browser (\(browser.name))")
     }
 }

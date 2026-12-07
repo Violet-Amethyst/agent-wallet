@@ -1,27 +1,18 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-/// One account's request, closed over everything it needs.
-///
-/// Built on the main actor, at the start of a pass, so every setting and
-/// credential it depends on is read at that moment and the fetch itself
-/// touches no main-actor state. Run it from anywhere.
+/// One account's request, closed over everything it needs. Built on the main
+/// actor at the start of a pass, so settings and credentials are read then and
+/// the fetch itself touches no main-actor state.
 typealias UsageFetch = @Sendable () async -> ProviderUsage
 
-/// How `UsageStore` turns an account into a request.
-///
 /// **The store's only way of asking a provider.** The full pass and the
-/// per-account refresh both go through `fetch(for:key:)`, so there is one place
-/// that decides which service answers for which account. It is also the seam a
-/// test drives the scheduling through: the production `LiveUsageServices`
-/// talks to the real providers, a fake answers from memory.
+/// per-account refresh both go through `fetch(for:key:)`; tests drive the
+/// scheduling through a fake.
 @MainActor
 protocol UsageServiceFactory {
-    /// The credential Pulse holds for a provider, read from storage now.
-    ///
-    /// For a provider's own pane in Settings, which is reachable while its rail
-    /// slot is switched off — so its key is not in the store's launch-time
-    /// cache.
+    /// Read from storage now: a provider's Settings pane is reachable while its
+    /// rail slot is off, so its key is not in the store's launch-time cache.
     func storedKey(for provider: Provider) -> String?
 
     /// The request for one account, with `key` as the credential it is to use.
@@ -32,7 +23,6 @@ protocol UsageServiceFactory {
     func fetch(for account: AccountKey, key: String?) -> UsageFetch
 }
 
-/// The real providers.
 @MainActor
 final class LiveUsageServices: UsageServiceFactory {
     private let settings: AppSettings
@@ -60,17 +50,21 @@ final class LiveUsageServices: UsageServiceFactory {
         }
         if provider == .pulseExtension {
             // Gone from the folder since it was listed: say so rather than
-            // leave the ring on a reading from a program that is not there
-            // any more.
+            // keep the ring on its last reading.
             let service = settings.pulseExtension(for: account).map(ExtensionUsageService.init(pulseExtension:))
             return { await service?.fetch() ?? .unavailable(account, reason: .extensionMissing) }
+        }
+        // A gateway's added account is read exactly as its first one is, with
+        // its own address and key, rather than by a login Pulse signed in to.
+        if provider.addsAccountsByAddress {
+            let key = account.isPrimary ? key : APIKeyStore.key(for: provider, slot: settings.keySlot(for: account))
+            return gatewayFetch(for: account, key: key)
         }
         guard account.isPrimary else {
             let (claudeCode, codex, grok, grokBot) = (self.claudeCode, self.codex, self.grok, self.grokBot)
             return { await Self.fetchAdded(account, claudeCode: claudeCode, codex: codex, grok: grok, grokBot: grokBot) }
         }
         guard let written = provider.handWritten else {
-            // A profiled provider: the fetch its own file built.
             guard let profile = provider.profile else { return { .unavailable(account, reason: .loading) } }
             let context = profileContext(for: provider, key: key)
             return { await profile.fetch(context) }
@@ -100,7 +94,7 @@ final class LiveUsageServices: UsageServiceFactory {
                 enteredKey: key,
                 consoleCookie: APIKeyStore.key(for: .openCodeGo, slot: OpenCodeConsole.slot)
             )
-            return { await service.fetch() }
+            return { await service.fetch(source: source) }
         case .kimiCode:
             let service = KimiCodeUsageService(enteredKey: key)
             return { await service.fetch() }
@@ -109,7 +103,7 @@ final class LiveUsageServices: UsageServiceFactory {
             return { await service.fetch() }
         case .zai, .glmCoding:
             let service = ZaiUsageService(provider: provider, enteredKey: key)
-            return { await service.fetch() }
+            return { await service.fetch(source: source) }
         case .minimax:
             let service = MiniMaxUsageService(site: settings.minimaxSite, enteredKey: key)
             return { await service.fetch() }
@@ -121,13 +115,23 @@ final class LiveUsageServices: UsageServiceFactory {
             return { await grok.fetch() }
         case .grokBot:
             let grokBot = self.grokBot
-            return { await grokBot.fetch() }
+            return {
+                // Pinned to the editor's login, Pulse's own is not looked at;
+                // pinned to Pulse's, a missing one is not answered by the editor.
+                if source == .savedLogin { return await grokBot.fetch() }
+                switch AccountCredentialStore.storedLogin(for: account) {
+                case .login(let login): return await grokBot.fetch(storedLogin: login)
+                case .none where source == .pulseSignIn: return .unavailable(account, reason: .notSignedIn)
+                case .none: return await grokBot.fetch()
+                case .unreadable: return await grokBot.fetch(storeUnreadable: true)
+                }
+            }
         case .volcengine:
             let service = VolcengineUsageService(enteredKey: key)
             return { await service.fetch(source: source) }
         case .commandCode:
             let service = CommandCodeUsageService(enteredKey: key)
-            return { await service.fetch() }
+            return { await service.fetch(source: source) }
         case .deepSeek:
             let service = DeepSeekUsageService(
                 enteredKey: key,
@@ -136,19 +140,15 @@ final class LiveUsageServices: UsageServiceFactory {
                 currency: settings.deepSeekCurrency,
                 consoleToken: DeepSeekConsole.keptToken
             )
-            return { await service.fetch() }
+            return { await service.fetch(source: source) }
         case .devin:
             let service = DevinUsageService(enteredKey: key, browser: settings.sessionBrowser(for: account))
             return { await service.fetch(source: source) }
         case .xiaomiMiMo:
             let service = XiaomiMiMoUsageService(cookie: key)
             return { await service.fetch() }
-        case .sub2api:
-            let service = Sub2APIUsageService(enteredKey: key, address: settings.serverAddress(for: account))
-            return { await service.fetch() }
-        case .newAPI:
-            let service = NewAPIUsageService(enteredKey: key, address: settings.serverAddress(for: account))
-            return { await service.fetch() }
+        case .sub2api, .newAPI:
+            return gatewayFetch(for: account, key: key)
         case .v2ex:
             let service = V2EXUsageService(enteredKey: key)
             return { await service.fetch() }
@@ -179,24 +179,39 @@ final class LiveUsageServices: UsageServiceFactory {
         }
     }
 
-    /// What a profiled provider's fetch is handed: the credential Pulse holds
-    /// for it and the address it is to be sent to, read here on the main
-    /// actor so the fetch itself touches no settings.
-    private func profileContext(for provider: Provider, key: String?) -> ProfileContext {
-        ProfileContext(
-            provider: provider,
-            credential: key,
-            serverAddress: provider.usesServerAddress ? settings.serverAddress(for: AccountKey(provider)) : nil
-        )
+    /// For any of a gateway's accounts: address and key are the account's own.
+    private func gatewayFetch(for account: AccountKey, key: String?) -> UsageFetch {
+        let address = settings.serverAddress(for: account)
+        if account.provider == .newAPI {
+            let service = NewAPIUsageService(enteredKey: key, address: address, account: account)
+            return { await service.fetch() }
+        }
+        let service = Sub2APIUsageService(enteredKey: key, address: address, account: account)
+        return { await service.fetch() }
     }
 
-    /// Why a renewal failed, as the reading says it.
-    ///
-    /// **Only a refused login is signed out.** Every failure used to be, so a
-    /// dropped network, a 429 or a 5xx from the token endpoint asked the user
-    /// to sign in again and, since `.signedOut` takes no cached reading,
-    /// cleared what the ring was showing — over a login that was still good.
-    /// Those are now the ordinary transient reasons, which keep the cache.
+    /// Read here on the main actor so the profiled fetch touches no settings.
+    private func profileContext(for provider: Provider, key: String?) -> ProfileContext {
+        let account = AccountKey(provider)
+        var context = ProfileContext(
+            provider: provider,
+            credential: key,
+            serverAddress: provider.usesServerAddress ? settings.serverAddress(for: account) : nil
+        )
+        context.site = settings.profileSite(for: provider)
+        context.source = settings.source(for: account)
+        // Asked only of the provider that needs it: finding the default
+        // browser goes through LaunchServices.
+        if provider.profile?.sendsBrowserUserAgent == true {
+            context.sessionBrowser = ProfileContext.sessionBrowser(
+                saved: key, chosen: settings.sessionBrowser(for: account), fallback: BrowserCookies.preferred)
+        }
+        return context
+    }
+
+    /// **Only a refused login is signed out.** `.signedOut` takes no cached
+    /// reading, so mapping a dropped network, 429 or 5xx to it once cleared the
+    /// ring over a login that was still good; those are transient reasons.
     nonisolated static func renewalFailure(_ error: Error) -> ProviderUsage.Unavailability {
         switch error as? OAuthLogin.Failure {
         case .unreachable?: .unreachable
@@ -209,13 +224,8 @@ final class LiveUsageServices: UsageServiceFactory {
         }
     }
 
-    /// An account Pulse signed in to itself.
-    ///
-    /// Its token is renewed here when it is close to expiring, because nothing
-    /// else will: the CLI keeps its own login fresh, and this one is not that.
-    /// A renewal that fails is reported as what the token endpoint did —
-    /// `renewalFailure` above — and only a refused login leaves the account
-    /// signed out.
+    /// An account Pulse signed in to itself. Its token is renewed here, because
+    /// nothing else will: the CLI keeps only its own login fresh.
     private nonisolated static func fetchAdded(
         _ account: AccountKey,
         claudeCode: ClaudeCodeUsageService,
@@ -228,11 +238,9 @@ final class LiveUsageServices: UsageServiceFactory {
         }
 
         if !credentials.isFresh {
-            // Grok Bot lands in the `else` deliberately: `OAuthLogin` has no
-            // configuration for it, because its sign-in is not OAuth and no
-            // refresh endpoint was found in Cursor's own client. Its tokens
-            // run **sixty days** (measured), so signing in again twice a year
-            // is the honest answer rather than a renewal that cannot happen.
+            // Grok Bot always fails here deliberately: its sign-in is not
+            // OAuth and Cursor's client has no refresh endpoint. Its tokens run
+            // **sixty days** (measured), so the user signs in again.
             do {
                 credentials = try await OAuthLogin.refresh(credentials, for: account.provider)
             } catch {
@@ -243,8 +251,7 @@ final class LiveUsageServices: UsageServiceFactory {
             AccountCredentialStore.renewed(credentials, for: account)
         }
 
-        // Nothing else can be signed in to, so nothing else gets here —
-        // including every profiled provider.
+        // Nothing else can be signed in to, including every profiled provider.
         guard let written = account.provider.handWritten else {
             return .unavailable(account, reason: .loading)
         }

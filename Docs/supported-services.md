@@ -32,6 +32,7 @@ Pulse shows the figures each service reports, and every percentage comes from th
 | <img src="icons/v2ex.svg" width="24" height="24" alt=""> | **V2EX** | Pasted personal access token | AI Chat's rolling 5-hour token quota, plus a second ring for a bought top-up pack; a window that hasn't started yet shows no countdown ([Docs/providers/v2ex.md](providers/v2ex.md)) |
 | <img src="icons/qoder.svg" width="24" height="24" alt=""> | **Qoder** | Nothing to enter — reads your signed-in browser session for qoder.com or qoder.com.cn, or paste a `Cookie:` header | Credit allowance (plan plus packs) with Qoder's reported reset; a team plan's shared credits show as a second ring, never summed; optionally, plan credits, the top-up pack and dedicated credits each on a row of their own; zero credits says so instead of drawing a ring ([Docs/providers/qoder.md](providers/qoder.md)) |
 | <img src="icons/stepfun.svg" width="24" height="24" alt=""> | **StepFun** | Nothing to enter — reads your signed-in browser session for platform.stepfun.com or platform.stepfun.ai, or paste a `Cookie:` header | Step Plan: a Token Plan's monthly Credits and any top-up packs as one ring, with the date the soonest of them lapse; a Coding Plan's 5-hour and weekly windows; no plan says so instead of drawing a ring ([Docs/providers/stepfun.md](providers/stepfun.md)) |
+| <img src="icons/dimagent.svg" width="24" height="24" alt=""> | **DimAgent** | `dim usage --json`, using the CLI's saved login | Subscription credits and web-search allowance, with separate add-on packs; no credential import ([details](providers/dimagent.md)) |
 
 ## More providers
 
@@ -55,12 +56,13 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **DevPass** | Pasted API key | Weekly premium allowance and plan credits |
 | <img src="icons/elevenlabs.svg" width="24" height="24" alt=""> | **ElevenLabs** | Pasted API key | Character credits for the billing period |
 | | **Factory** | Pasted API key | 5-hour, weekly and monthly limits (Standard and Premium on older billing); extra-usage balance |
-| <img src="icons/geminicli.svg" width="24" height="24" alt=""> | **Gemini** | Gemini CLI's saved login, read only and never refreshed | Each model's quota. The login lasts about an hour, so it reads only while Gemini CLI is in use |
+| <img src="icons/geminicli.svg" width="24" height="24" alt=""> | **Gemini CLI** | Its saved login, read only and never refreshed | Each model's quota. The login lasts about an hour, so it reads only while Gemini CLI is in use |
 | | **GitKraken AI** | Pasted token | Personal credits and the shared pool |
+| <img src="icons/helmcode.svg" width="24" height="24" alt=""> | **Helmcode** (Helmcode Cloud and NaN Builders) | Your signed-in dashboard session (Read), or a pasted `Cookie:` header; the site is chosen in Settings | Billing-period credits; on a plan metered in tokens, each model's cap |
 | <img src="icons/huggingface.svg" width="24" height="24" alt=""> | **Hugging Face** | Pasted token, or the one `hf auth login` saved | ZeroGPU quota |
 | | **Hyper** | Pasted API key | Hypercredit balance |
 | <img src="icons/ibm.svg" width="24" height="24" alt=""> | **IBM Bob** | Pasted API key | Bobcoins used against team budgets |
-| | **JetBrains AI** | The quota file your JetBrains IDE saves; nothing is sent anywhere | AI Assistant quota; updates while an IDE is running |
+| | **JetBrains AI** | The quota file your JetBrains IDE saves; optionally a JetBrains account sign-in, for IDEs from 2026.3 on that no longer save it | AI quota and its refill |
 | <img src="icons/kilocode.svg" width="24" height="24" alt=""> | **Kilo Code** | Pasted key, or the login its CLI already saved | Credit balance and Kilo Pass |
 | | **LiteLLM** | Pasted key; self-hosted gateway address you enter | Team and user budgets |
 | | **LLM API Key Proxy** | Pasted key; self-hosted gateway address you enter | Quota groups by upstream |
@@ -71,6 +73,7 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **Neuralwatt** | Pasted API key | kWh subscription, spending allowance and balance |
 | <img src="icons/notion.svg" width="24" height="24" alt=""> | **Notion AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Rolling and billing-period allowance (Business and Enterprise) |
 | <img src="icons/hermesagent.svg" width="24" height="24" alt=""> | **Nous Portal** | Hermes Agent's saved login, read only | Monthly credit grant and balance |
+| <img src="icons/opendesign.svg" width="24" height="24" alt=""> | **Open Design** (OpenDesign Go included) | Your signed-in browser session at open-design.ai (Read), or the Open Design app's saved login in `~/.amr` | The plan's credit windows (5-hour and 7-day on Go, 7-day on Plus, Pro and Max) and wallet balance |
 | <img src="icons/openai.svg" width="24" height="24" alt=""> | **OpenAI API** | Pasted API key | Prepaid credit balance, where the older billing route still answers |
 | <img src="icons/perplexity.svg" width="24" height="24" alt=""> | **Perplexity** | Your signed-in browser session (Read), or a pasted `Cookie:` header | API credit balance |
 | <img src="icons/poe.svg" width="24" height="24" alt=""> | **Poe** | Pasted API key | Point balance |
@@ -78,8 +81,12 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **Raycast AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | AI credits and renewal date |
 | <img src="icons/replicate.svg" width="24" height="24" alt=""> | **Replicate** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Prepaid credit balance |
 | <img src="icons/sakana.svg" width="24" height="24" alt=""> | **Sakana AI** | Your signed-in browser session (Read), or a pasted `Cookie:` header | 5-hour and weekly limits |
+| <img src="icons/siliconcloud.svg" width="24" height="24" alt=""> | **SiliconFlow** | Pasted API key | Prepaid balance in USD, international platform (siliconflow.com) |
+| <img src="icons/siliconcloud.svg" width="24" height="24" alt=""> | **SiliconFlow (China)** (硅基流动) | Your signed-in console session at cloud.siliconflow.cn (Read), or a pasted `Cookie:` header | Prepaid balance in CNY, China platform (siliconflow.cn) |
 | | **Synthetic** | Pasted API key | 5-hour, weekly and search allowances |
 | | **T3 Chat** | Your signed-in browser session (Read), or a pasted `Cookie:` header | 4-hour window and monthly figure |
+| <img src="icons/tripo.svg" width="24" height="24" alt=""> | **Tripo** | Pasted API key | API credits left, and credits held for running tasks |
+| | **TrustedRouter** | Pasted API key | The key's spending limits (overall, daily, weekly, monthly) and what is left of each |
 | | **TypeSafe** | A pasted `Cookie:` header | Credit balance and plan |
 | <img src="icons/v0.svg" width="24" height="24" alt=""> | **v0** | Pasted API key | Billing allowance |
 | <img src="icons/venice.svg" width="24" height="24" alt=""> | **Venice** | Pasted API key | Balance, USD or DIEM |
@@ -87,6 +94,7 @@ Ported by reading [CodexBar](https://github.com/steipete/CodexBar)'s providers. 
 | | **Warp** | Pasted API key | Plan credits and add-on credits |
 | <img src="icons/windsurf.svg" width="24" height="24" alt=""> | **Windsurf** | windsurf.com's sign-in, read from a Chromium browser | Daily and weekly quota |
 | <img src="icons/xai.svg" width="24" height="24" alt=""> | **xAI API** | `TeamID:ManagementKey` pasted as one | A team's prepaid balance, as posted by xAI |
+| <img src="icons/workbuddy.svg" width="24" height="24" alt=""> | **WorkBuddy** | The WorkBuddy desktop app while it is open and signed in; otherwise your signed-in browser session (Read), sent with that browser's User-Agent, or a pasted `Cookie:` header with its `User-Agent` | Monthly credit allowance, and the reward credits inside it with their soonest expiry |
 | | **xKiro** | Pasted API key | 5-hour and weekly windows, daily free tokens and wallet |
 | | **Zed** | Your signed-in browser session (Read), or a pasted `Cookie:` header | Edit predictions and the spending limit |
 | <img src="icons/zenmux.svg" width="24" height="24" alt=""> | **ZenMux** | Pasted management key | 5-hour and 7-day quotas, and balance |
@@ -112,7 +120,7 @@ Token spend reads what each client leaves on this Mac — logs, databases and ex
 | <img src="icons/antigravity.svg" width="24" height="24" alt=""> | **Antigravity CLI** | `~/.gemini/antigravity-cli/conversations/` | Antigravity |
 | <img src="icons/antigravity.svg" width="24" height="24" alt=""> | **Antigravity IDE** | `~/.gemini/antigravity/conversations/`, `~/.gemini/antigravity-ide/conversations/` | Antigravity |
 | <img src="icons/antigravity.svg" width="24" height="24" alt=""> | **Antigravity (export)** | `~/.config/tokscale/antigravity-cache/sessions/` † | Antigravity |
-| <img src="icons/gemini.svg" width="24" height="24" alt=""> | **Gemini CLI** | `~/.gemini/tmp/` | Gemini |
+| <img src="icons/gemini.svg" width="24" height="24" alt=""> | **Gemini CLI** | `~/.gemini/tmp/` | Gemini CLI |
 | <img src="icons/qwen.svg" width="24" height="24" alt=""> | **Qwen Code** | `~/.qwen/projects/` | — |
 | <img src="icons/amp.svg" width="24" height="24" alt=""> | **Amp** | `~/.local/share/amp/threads/` | Amp |
 | | **Droid** | `~/.factory/sessions/` | Factory |

@@ -4,7 +4,7 @@ Service: [`AntigravityUsageService.swift`](../../Sources/Pulse/Providers/Antigra
 
 Two routes, chosen in Settings → *Read usage from*: **Automatic** (the default) tries the editor's **language server** while Antigravity is open, then the **`agy` CLI** when the server produced no figures; **CLI** asks only `agy`; **Desktop app** asks only the language server. The route that answered is recorded as `languageServer` or `antigravityCLI`.
 
-The odd one out. Extra accounts are not supported. `keepsLocalTranscripts` is false: it is an editor, not a CLI, and leaves no session files Pulse can read. History, the money estimate, and the activity mark are left out rather than shown as zeroes.
+The odd one out. Extra accounts are not supported, and cannot be without breaking Antigravity's terms (see [below](#the-oauth-route-is-off-limits)). `keepsLocalTranscripts` is false: it leaves no session files the history card can read, so history and the money estimate are left out rather than shown as zeroes. The activity mark is drawn from its conversation databases ([below](#activity-mark)).
 
 ## The language server
 
@@ -14,7 +14,7 @@ Three things are discovered and **none may be assumed**:
 
 1. The process — inside an app bundle, not on `PATH`, matched on the **bundle path** because `language_server` is Codeium’s binary and its other editors ship the same one.
 2. The port — started with `--https_server_port 0` (“take any free one”), so it differs every launch.
-3. A per-launch CSRF token from the command line, sent as `x-codeium-csrf-token`.
+3. A per-launch CSRF token, sent as `x-codeium-csrf-token`. Older builds pass it on the command line as `--csrf_token`. **Antigravity 2.34 passes it in the environment instead**, as `ANTIGRAVITY_SERVER_CSRF_TOKEN` (measured 2026-11-22 with Antigravity.app 2.34.0: no `--csrf_token` in argv, the variable present). When the flag is absent, the token is read from the process's `KERN_PROCARGS2` record (its arguments and environment, readable for the user's own processes); only that variable is taken. Without either, the process is skipped, which is what froze the ring at its last reading on 2.34 (#116).
 
 RPC: `exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary`, POST `{}`.
 
@@ -45,7 +45,7 @@ That payload is committed as `Tests/PulseTests/Fixtures/antigravity-quota.json` 
 
 ## The `agy` CLI
 
-Google's standalone CLI, `agy` (installed to `~/.local/bin/agy`; state under `~/.gemini/antigravity-cli`), is the second route. It works with no editor open, using the login the CLI saved. Pulse starts the program and reads its standard output; it never reads the CLI's credentials.
+Google's standalone CLI, `agy` (installed to `~/.local/bin/agy`; state under `~/.gemini/antigravity-cli`), is the second route. **Gemini.app carries the same CLI** and runs no language server of its own, so for someone using Antigravity inside Gemini.app this CLI is the only route there is (#106, measured with Gemini.app 1.138 on 2026-11-05). It ships inside the app as `Gemini.app/Contents/Helpers/agy`, and the app's updater installs a current copy to `~/.gemini/bin/agy` (with `agy.version.json` beside it) — but only once it has run, so a Mac with Gemini.app may have the bundled copy alone (#129; measured 2026-11-27 with Gemini.app 1.147: the bundled agy was 1.5.5, `~/.gemini/bin` held 1.5.10, both answered `/usage`). After the usual install locations, `locateCLI()` tries `~/.gemini/bin/agy`, then the bundled copy, finding the app by its bundle id `com.google.GeminiMacOS` and falling back to `/Applications/Gemini.app`. It works with no editor open, using the login the CLI saved. Pulse starts the program and reads its standard output; it never reads the CLI's credentials.
 
 ### What was measured (2026-10-14, `agy` 1.3.5)
 
@@ -61,6 +61,8 @@ The envelope's tab-separated `response` text rounds the percentages (a fraction 
 2. **Only `agy` 1.1.11 or newer.** `agy --version` (about 40 ms) is read first. Before 1.1.11, a slash command in print mode fell through as literal prompt text, so `-p "/usage"` would be **sent to the model**, spend quota and leave a conversation behind — on every refresh. Pulse sends nothing on the user's behalf, so a version that cannot be read counts as too old and the CLI is not asked.
 3. **With `--log-file /dev/null`.** Without it, every run writes a new log file under `~/.gemini/antigravity-cli/log/` and repoints `cli.log` at it, away from the log of the session the user is running.
 4. **From the temporary directory**, because the CLI looks for project files around the folder it runs in.
+5. **Not without a network** (#134). `agy` takes a token renewal that could not reach Google for a missing login and starts signing in again, so a Mac woken before Wi-Fi rejoined opened Google's sign-in page on every refresh. With `NetworkPath.isOffline` the CLI is not started (`.failed(.unreachable)`, which keeps the last reading), and the reading is asked again when the route returns ([refresh-and-data.md](../refresh-and-data.md)).
+6. **With an `open` that opens nothing first on `PATH`** (`cliEnvironment`, `browserlessOpener`; #134). Whenever `agy` decides it is signed out, print mode prints a sign-in address, runs `open` with it — looked up on `PATH`; `BROWSER` is not read — and waits up to 60 seconds for the sign-in (measured with `agy` 1.5.20 in a sandbox that blocked the real `open`, with no login and an unreachable proxy). The do-nothing `open` lives in `Pulse-agy-opener` under the temporary directory and is written before each run, since macOS clears old files there. A signed-out CLI therefore runs into the 30-second deadline and reads as `.unreachable`; nothing appears on screen. `AntigravityCLITests`.
 
 Only `agy` is looked for (`CommandLocator`). `antigravity` is also the name of the editor's own shell command, a different program.
 
@@ -80,7 +82,7 @@ A bucket whose `window` cannot be read is **left out rather than guessed at**. A
 
 ## Plan name
 
-Second call: `GetUserStatus`. Only `planName` is decoded. The same reply holds name and email — the user’s, no use to Pulse.
+Second call: `GetUserStatus`. Only the two plan names are decoded; the same reply holds name and email — the user’s, no use to Pulse. **`userTier.name` wins** (`AntigravityUsageService.plan(from:)`): it is the Google AI subscription, "Google AI Ultra" shown as `Ultra`. `planStatus.planInfo.planName` is the Codeium plan underneath and still said `Pro` (`TEAMS_TIER_PRO`) on an account upgraded to Ultra, measured 2026-12-04 on Antigravity 2.37 (`userTier.id` `g1-ultra-lite-tier`). It is used only when `userTier` is empty, which is what Antigravity reports for an account it could not match to a subscription.
 
 ## What was checked rather than assumed
 
@@ -90,13 +92,17 @@ So history, money estimate, and activity cannot be built from the language serve
 
 `~/.gemini` was **not** on that list and should have been: it holds `antigravity/`, `antigravity-ide/` and a `jetski-standalone-oauth-token` of `{auth_method, token}`. That is the Google OAuth route CodexBar calls experimental, and its own notes say the OAuth payload can only prove model availability — an all-100% placeholder rather than real quota. Worth knowing before anyone spends a day on it. It carries no token counts either, so it changes nothing above.
 
+### The OAuth route is off limits
+
+Antigravity's terms (section 6, [antigravity.google/terms](https://antigravity.google/terms)) call using third-party software to access the service — their example is OpenClaw with Antigravity OAuth — a breach that may get the Antigravity and Gemini CLI accounts suspended or terminated. Since early 2026 Google's developer forum has carried many such suspensions (`403` "disabled … for violation of Terms of Service"), some of which also disabled the official `agy`. So Pulse never reads `jetski-standalone-oauth-token` and never calls Google's backend with it, whatever it would unlock; that is also why a second Antigravity account (#124) is not offered. The two routes Pulse does use stay on this Mac: the running app's own language server, and the official `agy` CLI asked for `/usage` with no model request. Neither touches the OAuth token, and no suspension tied to either was found (checked 2026-11-25).
+
 Antigravity also reports a monthly credit *allowance*, never a balance, which is why `creditBalance` stays nil: an allowance shown there would read as what is left.
 
-## Two allowances, optionally two rings
+## Separate allowances, optionally one ring each
 
-The plan carries a Gemini allowance and a separate one for Claude and GPT, reported as two `scope`s of one login — the reason `Provider.splitsByModelGroup` exists and names only this provider. The Antigravity pane offers "A ring for each model group", off by default; on, the rail draws one ring per group, both with this provider's icon and both refreshing the same login. The rail-side rules are in [../ui/rings-and-surface.md](../ui/rings-and-surface.md).
+The plan carries a Gemini allowance and a separate one for Claude and GPT, reported as `scope`s of one login — the reason `Provider.splitsByModelGroup` exists and names only this provider. Since 2026-11 some accounts report a third group, a weekly-only allowance for Gemini 4 Argon outside the Gemini one: on a Pro account the CLI answered a group named `Gemini 4 Argon` (no trailing "models", so its scope is the name as given) with one bucket, `gemini-argon-wtu-weekly`, `window` `weekly` (#106, the reporter's `agy` output on 2026-11-05; the account measured here still answered two groups). Its description says Ultra plans fold Argon into the larger Gemini bucket, so the group's presence depends on the plan. Pinned by the `antigravity-cli-usage-argon.json` fixture. The Antigravity pane offers "A ring for each model group", off by default; on, the rail draws one ring per group, each with this provider's icon and all refreshing the same login, and each group has its own switch so a group nobody uses need not cost a ring. A weekly-only group is one window, so its ring has no second ring. The rail-side rules are in [../ui/rings-and-surface.md](../ui/rings-and-surface.md#one-ring-per-model-group).
 
-`modelGroupCount` is a fixed 2 rather than counted from a reading, so the rail's own budget does not move when a reply arrives one group short.
+`modelGroupCount` is a fixed 3 rather than counted from a reading, so the rail's own budget does not move when a reply arrives one group short; with groups left off, the budget is the groups chosen.
 
 ## First run
 
@@ -104,4 +110,16 @@ The plan carries a Gemini allowance and a separate one for Claude and GPT, repor
 
 ## Settings copy
 
-A picker, not a stated route: every provider with more than one route offers the choice (`hasSourceChoice`), so `Provider.soleRoute` is nil. Options are *Automatic* / *CLI* / *Desktop app* (`UsageSource.options(for:)`; *CLI* is `.tooling` titled by `title(for:)`). The subtitles: automatic “Reads Antigravity while it is open, and the agy CLI when it is not.”, CLI “Asks the agy CLI, using the login it already saved.”, desktop app “Asks the language server Antigravity runs while it is open.” Claude's desktop-route availability filter does not apply to it. `UsageRoute.soleRoute(for:)` is nil because the service records which route answered. The wording must not leak to other single-route providers. See [README.md](README.md).
+A picker, not a stated route: every provider with more than one route offers the choice (`hasSourceChoice`), so `Provider.soleRoute` is nil. Options are *Automatic* / *CLI* / *Desktop app* (`UsageSource.options(for:)`; *CLI* is `.tooling` titled by `title(for:)`). The subtitles: automatic “Reads Antigravity while it is open, else the agy CLI.”, CLI “Asks the agy CLI, using the login it already saved.”, desktop app “Asks the language server Antigravity runs while it is open.” Claude's desktop-route availability filter does not apply to it. `UsageRoute.soleRoute(for:)` is nil because the service records which route answered. The wording must not leak to other single-route providers. See [README.md](README.md).
+
+## Activity mark
+
+`supportsLocalActivity` is true. `agy` keeps one SQLite database per conversation in `~/.gemini/antigravity-cli/conversations/` (measured with `agy` 1.5.0 on 2026-11-17); Antigravity.app keeps its own in `~/.gemini/antigravity/conversations/`, and `antigravity-ide/conversations` is the editor's other spelling. All three turn the one ring (`AgentActivity.roots`). Token spend keeps the first apart from the other two ([../token-spend-sources.md](../token-spend-sources.md)): the `agy` process Gemini.app runs in the background opens the app's folder, but a conversation started in a terminal is written to `antigravity-cli`. A database counts as written when it or its `-wal` journal was, because the journal takes the writes until a checkpoint.
+
+Only the newest row of `steps` is read (`step_type`, `status`; `AgentActivity.antigravityVerdict`). The numbers are `CortexStepStatus` and `CortexStepType` from the descriptor in `agy` 1.5; the progression was observed on 2026-11-17 with an `agy -p` run and an Antigravity.app conversation:
+
+- **Pending, generating or queued** (1, 8, 11): the model is working. **Running** (2): a tool is, with the tool's longer grace.
+- **Done** (3) on a model response (`PLANNER_RESPONSE`, 15) ends the turn; every turn in the store ends on one. Done on any other step, a prompt or a tool, leaves the move with the model, which opened its next response about ten seconds after a tool finished.
+- **Waiting** (9) is waiting for a person and is not drawn. Error, canceled, interrupted and the rest end it too: a tool denied in print mode ended the run there.
+
+The step's own time is inside a protobuf blob, so the grace is timed from the database's last write. A database without a `steps` table, or one that cannot be read at that moment (a WAL database with no journal beside it after `agy` exits, or one busy mid-recovery), is not work and is not cached: it is asked again on the next sample. `AntigravityActivityTests`.

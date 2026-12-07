@@ -2,7 +2,7 @@
 
 Pulse is a Swift package (`Package.swift`), macOS 14+, Swift tools 6.0. No linter; `swift test` covers rules and parsing ([testing.md](testing.md)). Open the package in Xcode or use the CLI.
 
-User-facing clone-and-run stays in the README. **This file is the toolchain contract.** Shipping a tagged build, Sparkle, and the DMG: [releasing.md](releasing.md).
+Nothing has to be installed besides Xcode: the one C dependency, zstd's decoder, is vendored as the `CZstd` target ([../Sources/CZstd/README.md](../Sources/CZstd/README.md)) and built with the rest. User-facing clone-and-run stays in the README. **This file is the toolchain contract.** Shipping a tagged build, Sparkle, and the DMG: [releasing.md](releasing.md).
 
 ```bash
 swift run Pulse              # build and run (no app bundle, no Sparkle, no SMAppService)
@@ -11,6 +11,12 @@ swift build                  # type-check, including #Preview
 ./Scripts/dmg.sh             # → build.noindex/Pulse-<version>.dmg
 ./Scripts/check-localization.sh
 ```
+
+## mise development environment
+
+The project mise configuration pins Node and Python and selects the full Xcode toolchain through `DEVELOPER_DIR` and PATH. Run `mise trust`, then `mise run build`, `mise run test`, or `mise run localization`. For packaging, use `mise exec -- ./Scripts/bundle.sh`.
+
+Swift, its preview macro plugins and the platform SDK come together from Xcode rather than a separately installed Swift runtime. This integration was checked with Xcode 27.1 / Apple Swift 6.4 / macOS SDK 27.0. Xcode remains a platform SDK installation; the project configuration selects it, and `mise exec -- swift --version` verifies the selected compiler. Change `DEVELOPER_DIR` and the toolchain path together if Xcode is installed elsewhere.
 
 ## Xcode, not Command Line Tools
 

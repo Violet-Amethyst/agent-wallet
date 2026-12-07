@@ -5,8 +5,7 @@ import Testing
 /// GitHub Copilot's `copilot_internal/user` reply, reconstructed from
 /// `CopilotUsageService`'s own field names and
 /// [Docs/providers/copilot.md](../../Docs/providers/copilot.md) — not
-/// captured from a live account. `windows(from:)` and `planName(_:)` were
-/// already `internal` before this file existed; nothing was extracted for it.
+/// captured from a live account.
 @Suite("Copilot parsing")
 struct CopilotParsingTests {
     private static func root(_ name: String) throws -> [String: Any] {
@@ -21,6 +20,15 @@ struct CopilotParsingTests {
         var components = DateComponents()
         components.year = 2026
         components.month = 10
+        components.day = 1
+        components.timeZone = TimeZone(identifier: "UTC")
+        return Calendar(identifier: .gregorian).date(from: components)!
+    }()
+
+    private static let decemberReset: Date = {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
         components.day = 1
         components.timeZone = TimeZone(identifier: "UTC")
         return Calendar(identifier: .gregorian).date(from: components)!
@@ -64,6 +72,51 @@ struct CopilotParsingTests {
         #expect(windows[0].isExhausted)
     }
 
+    /// A token-billed Business seat marks its unlimited chat and completions
+    /// lanes `unlimited: true`, then reports its issued premium allowance with
+    /// `has_quota: false` while also supplying `entitlement` and `credits_used`.
+    /// That false is not "the plan has none": it is the only quota left to
+    /// show, and an issued allowance already spent must stay visible.
+    @Test("A token-billed Business seat keeps its spent premium allowance")
+    func tokenBilledBusinessSeat() throws {
+        let root = try Self.root("copilot-business-token-billing")
+        let windows = CopilotUsageService.windows(from: root)
+
+        #expect(windows.map(\.id) == ["copilot.premium_interactions"])
+        #expect(windows[0].usedFraction == 1)
+        #expect(windows[0].isExhausted)
+        #expect(windows[0].resetsAt == Self.decemberReset)
+        #expect(CopilotUsageService.planName(root["copilot_plan"] as? String) == "Business")
+        #expect(windows[0].amounts == .init(used: 40_000, remaining: 0, limit: 40_000))
+    }
+
+    @Test("Numeric display uses the reported remainder, not credits_used or rounded percent")
+    func numericQuotaUsesReportedRemainder() throws {
+        let snapshot: [String: Any] = [
+            "entitlement": 200, "quota_remaining": 72.6, "remaining": 72,
+            "credits_used": 500, "percent_remaining": 36
+        ]
+        let windows = CopilotUsageService.windows(from: ["quota_snapshots": ["premium_interactions": snapshot]])
+        let amounts = try #require(windows.first?.amounts)
+        #expect(amounts.used == 200 - 72.6)
+        #expect(amounts.remaining == 72.6)
+        #expect(amounts.limit == 200)
+        #expect(windows.first?.usedFraction == 0.64)
+    }
+
+    @Test("Missing or invalid remainder preserves the percentage without inventing counts")
+    func invalidNumericQuotaKeepsPercentage() throws {
+        let base: [String: Any] = ["entitlement": 200, "credits_used": 80, "percent_remaining": 60]
+        for snapshot in [base, base.merging(["remaining": -1]) { _, new in new },
+                         base.merging(["remaining": 201]) { _, new in new },
+                         base.merging(["remaining": true]) { _, new in new }] {
+            let windows = CopilotUsageService.windows(from: ["quota_snapshots": ["premium_interactions": snapshot]])
+            let window = try #require(windows.first)
+            #expect(window.amounts == nil)
+            #expect(window.usedFraction == 0.40)
+        }
+    }
+
     /// **Spent is not the same as over the allowance.** A lane with overage
     /// permitted keeps working past its included share and is billed for it,
     /// so `overage_count` above zero must not paint a red ring for someone who
@@ -75,6 +128,9 @@ struct CopilotParsingTests {
         #expect(windows.map(\.id) == ["copilot.chat"])
         #expect(windows[0].usedFraction == 1)
         #expect(windows[0].isExhausted == false)
+        // The ring and the notifications follow that verdict, not the 100%.
+        #expect(windows[0].reportsExhaustion)
+        #expect(!UsageTint.isSpent(windows[0]))
     }
 
     /// Older replies carry no `has_quota` flag at all. A lane the plan
@@ -89,6 +145,7 @@ struct CopilotParsingTests {
         #expect(windows.map(\.id) == ["copilot.completions"])
         #expect(windows[0].usedFraction == 1)
         #expect(windows[0].isExhausted)
+        #expect(UsageTint.isSpent(windows[0]))
         #expect(windows[0].resetsAt == Self.resetDate, "the bare yyyy-MM-dd reset date still parses")
     }
 

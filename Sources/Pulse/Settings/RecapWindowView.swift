@@ -45,8 +45,6 @@ struct RecapWindowView: View {
         .onChange(of: settings.recapMonthlyPrice) { priceText = RecapPrice.text(settings.recapMonthlyPrice) }
     }
 
-    // MARK: - Stage
-
     @ViewBuilder
     private var stage: some View {
         switch model.phase {
@@ -54,7 +52,7 @@ struct RecapWindowView: View {
             message(
                 symbol: "chart.bar",
                 title: String.localized("The recap needs Token spend"),
-                detail: String.localized("It is built from the usage records on this Mac, which Pulse reads only while Token spend reading is on."),
+                detail: String.localized("Turn on Token spend reading to build it."),
                 action: (String.localized("Open Token spend"), openTokenSpend)
             )
         case .loading:
@@ -197,8 +195,6 @@ struct RecapWindowView: View {
         .accessibilityLabel(label)
     }
 
-    // MARK: - Sidebar
-
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 22) {
             section(String.localized("Period")) {
@@ -328,8 +324,6 @@ struct RecapWindowView: View {
             content()
         }
     }
-
-    // MARK: - Actions
 
     /// Takes what is in the field: nothing clears the price, a positive amount
     /// sets it, and anything else goes back to what was kept.

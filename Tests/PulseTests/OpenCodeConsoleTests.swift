@@ -24,8 +24,6 @@ struct OpenCodeConsoleTests {
         )
     }
 
-    // MARK: The session
-
     @Test func onlyTheSignInCookiesAreKept() {
         let header = "__stripe_mid=x; __Host-console_session=st_1; oc_locale=zh; auth=Fe26.2**abc; __stripe_sid=y"
         #expect(OpenCodeConsole.keep(header) == "__Host-console_session=st_1; auth=Fe26.2**abc")
@@ -33,8 +31,6 @@ struct OpenCodeConsoleTests {
         #expect(OpenCodeConsole.keep("auth=Fe26.2**abc; oc_locale=zh") == nil)
         #expect(OpenCodeConsole.keep("__Host-console_session=") == nil)
     }
-
-    // MARK: The log
 
     @Test func aPageDecodesWithoutTheFieldsPulseDoesNotHold() throws {
         let json = #"""
@@ -74,14 +70,12 @@ struct OpenCodeConsoleTests {
         #expect(today.tokens == 2 * 1020)
         #expect(abs(today.cost - 0.005) < 1e-9)
         #expect(abs(ledger.total(overLast: 31, now: now).cost - 0.015) < 1e-9)
-        #expect(ledger.topModel(overLast: 31, now: now)?.name == "deepseek-flash")
+        #expect(ledger.topModel(overLast: 31)?.name == "deepseek-flash")
         // Every token sorted into its kind: the hit rate can be stated.
         #expect(abs(try #require(ledger.cacheHitRate(overLast: 31, now: now)) - 0.9) < 1e-9)
         // Quarter-hours for the value estimate, with the money in them.
         #expect(abs(ledger.spend(since: now.addingTimeInterval(-90 * 60)).cost - 0.002) < 1e-9)
     }
-
-    // MARK: Paging
 
     private func page(_ ids: [String], next: String?) -> OpenCodeConsole.PageResult {
         .page(OpenCodeConsole.Page(items: ids.map { item($0, hoursAgo: 1) }, nextCursor: next))
@@ -138,8 +132,6 @@ struct OpenCodeConsoleTests {
         if case .signedOut = signedOut.outcome {} else { Issue.record("expected signedOut") }
     }
 
-    // MARK: The limits
-
     @Test func theConsoleLimitsAreTheKeysThreeWindows() throws {
         let json = #"""
         {"subscriberUserId":"acc_X","product":"go","paymentMethodKind":"card",
@@ -170,8 +162,6 @@ struct OpenCodeConsoleTests {
         let status = try JSONDecoder().decode(OpenCodeGoUsageService.ConsoleStatus.self, from: Data(#"{"product":null}"#.utf8))
         #expect(OpenCodeGoUsageService.windows(from: status).isEmpty)
     }
-
-    // MARK: The workspace
 
     /// Every console route wants `x-org-id`; the list it is chosen from.
     @Test func theWorkspaceListDecodes() throws {

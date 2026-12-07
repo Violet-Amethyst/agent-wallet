@@ -23,6 +23,7 @@ extension ProviderProfile {
     static let alibabaTokenPlan = ProviderProfile(
         displayName: "Alibaba Token Plan",
         iconResource: "alibabacloud",
+        brandColour: 0xFF6A00,
         credential: .localLogin,
         accessDescription: {
             .localized("Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials.")
@@ -30,7 +31,6 @@ extension ProviderProfile {
         soleRoute: {
             (.localized("Bailian CLI"), .localized("Uses the login the Bailian CLI already saved."))
         },
-        brandColor: 0xFF6A00,
         setupSlug: "alibaba-token-plan",
         fetch: { await AlibabaTokenPlanUsageService.fetch($0) }
     )
@@ -69,8 +69,6 @@ enum AlibabaTokenPlanUsageService {
         }
         return context.unavailable(firstReason ?? .unreadableReply)
     }
-
-    // MARK: - The CLI
 
     /// A GUI app inherits almost no `PATH`, so the usual install locations are
     /// checked by hand, as `VolcengineUsageService.locateArkcli` does.
@@ -137,8 +135,6 @@ enum AlibabaTokenPlanUsageService {
         let text = stderr.lowercased()
         return phrases.contains(where: text.contains) ? .localLoginExpired : .unreadableReply
     }
-
-    // MARK: - Reading the output
 
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let object = try? JSONSerialization.jsonObject(with: data),

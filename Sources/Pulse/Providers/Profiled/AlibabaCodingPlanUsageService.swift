@@ -25,10 +25,10 @@ extension ProviderProfile {
     static let alibabaCodingPlan = ProviderProfile(
         displayName: "Alibaba Coding Plan",
         iconResource: "alibabacloud",
+        brandColour: 0xFF6A00,
         credential: .apiKey(optional: false),
         accessDescription: { .localized("Uses only the API key you enter in Settings. No Keychain prompt.") },
         keySubtitle: { .localized("From the Coding Plan page in Model Studio. Stored encrypted on this Mac.") },
-        brandColor: 0xFF6A00,
         setupSlug: "alibaba-coding-plan",
         fetch: { await AlibabaCodingPlanUsageService.fetch($0) }
     )
@@ -135,9 +135,6 @@ enum AlibabaCodingPlanUsageService {
         }
     }
 
-    // MARK: - Reading the reply
-
-    /// The reading, for anything that only wants the result.
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         switch answer(from: data, context: context, now: now) {
         case .usage(let usage): usage
@@ -353,7 +350,6 @@ enum AlibabaConsoleJSON {
     enum Failure: Equatable {
         /// The console wants a sign-in, or refused the one it was given.
         case signedOut
-        /// Anything else the console says failed.
         case failed
     }
 

@@ -571,7 +571,7 @@ enum WalletAdapter {
 
     private static func isQuota(_ window: UsageWindow) -> Bool {
         switch window.kind {
-        case .fiveHour, .daily, .weekly, .monthly, .messages, .other, .topUp, .credits, .planCredits, .dedicatedCredits, .sharedCredits: true
+        case .fiveHour, .daily, .weekly, .monthly, .messages, .other, .topUp, .credits, .planCredits, .dedicatedCredits, .sharedCredits, .rewardCredits: true
         case .spend, .balance: false
         }
     }
@@ -580,13 +580,13 @@ enum WalletAdapter {
         switch window.kind {
         case .fiveHour, .daily, .messages, .credits, .planCredits: true
         case .other(let seconds): seconds <= shortCeiling
-        case .weekly, .monthly, .topUp, .dedicatedCredits, .sharedCredits, .spend, .balance: false
+        case .weekly, .monthly, .topUp, .dedicatedCredits, .sharedCredits, .rewardCredits, .spend, .balance: false
         }
     }
 
     private static func isLong(_ window: UsageWindow) -> Bool {
         switch window.kind {
-        case .weekly, .monthly, .topUp, .dedicatedCredits, .sharedCredits: true
+        case .weekly, .monthly, .topUp, .dedicatedCredits, .sharedCredits, .rewardCredits: true
         case .other(let seconds): seconds > shortCeiling
         case .fiveHour, .daily, .messages, .credits, .planCredits, .spend, .balance: false
         }

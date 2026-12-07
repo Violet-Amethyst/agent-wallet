@@ -21,11 +21,12 @@ The stored tokens are `direct`, `system`, `systemRequired` and `manual`; an olde
 
 The boundary includes:
 
-- provider usage requests, including the isolated ephemeral sessions used for borrowed browser cookies;
-- OAuth, device-code and browser-login token exchanges;
+- provider usage requests, including the isolated ephemeral sessions used for borrowed browser cookies, and JetBrains AI's online quota once signed in (`oauth.account.jetbrains.com`, `api.jetbrains.cloud`, `api.jetbrains.ai`; [providers/jetbrains-ai.md](providers/jetbrains-ai.md#online-route));
+- OAuth, device-code and browser-login token exchanges, JetBrains AI's included (its sign-in page itself, `junie.jetbrains.com`, opens in the user's browser);
 - the models.dev price download;
 - the status-page reads on every provider pane that has one (44 providers), and the outage notification's ([providers/README.md](providers/README.md#service-status));
-- the day's exchange rate from ExchangeRate-API's open access endpoint, only while estimates are shown in a currency other than the dollar ([refresh-and-data.md](refresh-and-data.md#currency)).
+- the day's exchange rate from ExchangeRate-API's open access endpoint, only while estimates are shown in a currency other than the dollar ([refresh-and-data.md](refresh-and-data.md#currency));
+- the maintainer's note after an update, once per launch while one is due ([update-message.md](update-message.md)).
 
 Cookie storage, cache and redirect policies still belong to each caller. Applying a proxy must not turn a borrowed browser session into a process-wide cookie jar or allow its hand-written `Cookie` header across a redirect.
 
@@ -37,7 +38,7 @@ Antigravity is the exception: its session reaches the editor's language server a
 
 A service reports that failure as unreachable, so while the guard is refusing, `UsageStore` renames an `.unreachable` reading `.systemProxyOff` ("No proxy is switched on in macOS, so Pulse didn't connect."). The ring keeps its last reading, marked stale, by the ordinary cache rule. The alert rules class `.systemProxyOff` as neutral: quitting a proxy app would otherwise announce an outage on every account at once. The Network pane's line under the picker says "macOS has no proxy switched on, so Pulse isn't connecting.", read again every 3 seconds while the pane is open, because the switch changes in another app.
 
-**Not held back:** helper processes and extensions (they inherit what Follow System gives them — a choice, not a gap; switching them over would mean writing macOS's proxy into their environment), sign-in pages drawn in a web view, and Sparkle. **A VPN or a proxy app's TUN mode is not a system proxy**: it switches nothing on in these settings, so under System Proxy Only nothing is sent. Choose Follow System or No Proxy with one.
+**Not held back:** helper processes and extensions (they inherit what Follow System gives them — a choice, not a gap; switching them over would mean writing macOS's proxy into their environment), sign-in pages drawn in a web view, Sparkle, and the billing reads WorkBuddy's desktop app makes for Pulse over its local channel, which go out through the app's own network settings ([providers/workbuddy.md](providers/workbuddy.md)). **A VPN or a proxy app's TUN mode is not a system proxy**: it switches nothing on in these settings, so under System Proxy Only nothing is sent. Choose Follow System or No Proxy with one.
 
 ## Helper processes
 

@@ -184,13 +184,22 @@ struct UsageCacheTests {
         _ = await cache.reconciled(Self.live([Self.window(used: 0.4, resetsAt: Self.soon)], at: Date()))
 
         for reason: ProviderUsage.Unavailability in [
-            .apiKeyMissing, .ollamaSessionMissing, .signedOut,
+            .apiKeyMissing, .ollamaSessionMissing, .signedOut, .notSignedIn,
             .claudeDesktopNotSignedIn, .claudeDesktopKeyRefused, .cursorKeyRefused,
-            .sessionMissing, .localLoginMissing, .localAppMissing
+            .sessionMissing, .localLoginMissing, .localAppMissing, .localQuotaUnsaved
         ] {
             let out = await cache.reconciled(.unavailable(Self.account, reason: reason))
             #expect(out.state == .unavailable(reason), "\(reason) must not be hidden behind the cache")
         }
+    }
+
+    @Test("A closed app with no session to ask without it keeps the last reading, stale")
+    func closedAppKeepsReading() async {
+        let cache = Self.cache()
+        _ = await cache.reconciled(Self.live([Self.window(used: 0.4, resetsAt: Self.soon)], at: Date()))
+        let out = await cache.reconciled(.unavailable(Self.account, reason: .localAppClosed))
+        #expect(out.state == .stale)
+        #expect(out.windows.first?.usedFraction == 0.4)
     }
 
     @Test("A gateway with no usable address is never papered over")

@@ -91,7 +91,8 @@ struct TokenSpendView: View {
             SettingsGroup(String.localized("Span")) {
                 SettingsRow(
                     String.localized("Counting"),
-                    subtitle: String.localized("Read from local records and exports, priced at models.dev's published rates.")
+                    subtitle: String.localized("Read from local records and exports, priced at published API rates."),
+                    symbol: "calendar"
                 ) {
                     HStack(spacing: 8) {
                         Picker("", selection: $span) {
@@ -116,7 +117,7 @@ struct TokenSpendView: View {
 
                 if span == .custom {
                     SettingsRowDivider()
-                    SettingsRow(String.localized("Dates")) {
+                    SettingsRow(String.localized("Dates"), symbol: "calendar.badge.clock") {
                         customDatePickers
                     }
                 }
@@ -146,7 +147,7 @@ struct TokenSpendView: View {
                 if modelSummary.isEmpty {
                     nothingForModel(modelFocus)
                 } else {
-                    ModelSpendDetailView(model: modelSummary)
+                    ModelSpendDetailView(model: modelSummary, priceChanged: refresh)
                 }
             } else if let focus {
                 if focused.isEmpty {
@@ -180,6 +181,7 @@ struct TokenSpendView: View {
                 if !summary.models.isEmpty { models(summary).id("models") }
                 if !summary.projects.isEmpty { projects(summary) }
                 if !summary.sessions.isEmpty { sessions(summary) }
+                CustomPricesGroup(changed: refresh)
                 footnote(summary)
             }
 
@@ -191,8 +193,6 @@ struct TokenSpendView: View {
             }
         }
     }
-
-    // MARK: - Nothing read from a source
 
     /// The present-but-silent sources, named once at the foot of the page.
     ///
@@ -206,8 +206,6 @@ struct TokenSpendView: View {
             }
         }
     }
-
-    // MARK: - One agent
 
     /// The way back, and what is being looked at. A row rather than a bare
     /// button: this pane has no navigation stack of its own, so the only thing
@@ -243,8 +241,6 @@ struct TokenSpendView: View {
         }
     }
 
-    // MARK: - One model
-
     /// The way back, and which model is being looked at. Where the model was
     /// opened from an agent's own list the back label is that agent, because
     /// that is the list it returns to; from the combined list it is all models.
@@ -261,6 +257,15 @@ struct TokenSpendView: View {
                     .font(.system(size: 12))
                 Text(verbatim: "·")
                     .foregroundStyle(.secondary)
+                // The maker's mark, as on the model's row and the agent's
+                // header; the plain chip where the app has none.
+                if let icon = RecapVendorMark.resource(forModel: name) {
+                    LobeIconView(resource: icon, size: 13)
+                } else {
+                    Image(systemName: "cpu")
+                        .font(.system(size: 11))
+                        .accessibilityHidden(true)
+                }
                 Text(name)
                     .font(.system(size: 12, weight: .medium))
             }
@@ -280,8 +285,6 @@ struct TokenSpendView: View {
         }
     }
 
-    // MARK: - Nothing to show
-
     private var empty: some View {
         SettingsGroup(String.localized("Total")) {
             SettingsRow(
@@ -298,8 +301,6 @@ struct TokenSpendView: View {
             }
         }
     }
-
-    // MARK: - The figure
 
     private func total(_ summary: SpendSummary) -> some View {
         SettingsGroup(focus == nil ? String.localized("Total") : String.localized("This agent")) {
@@ -411,8 +412,6 @@ struct TokenSpendView: View {
         }
     }
 
-    // MARK: - The year
-
     /// Not drawn for a Mac with no record at all: an empty grid would say
     /// "quiet" about days nothing was read for. A history that ends more than
     /// twelve months ago is drawn as a quiet year, because those days were
@@ -422,8 +421,6 @@ struct TokenSpendView: View {
             TokenActivitySection(activity: activity, view: $activityView)
         }
     }
-
-    // MARK: - What kind of token
 
     /// Recorded input, cache hits, output and an explicit unclassified remainder.
     ///
@@ -452,8 +449,6 @@ struct TokenSpendView: View {
             }
         }
     }
-
-    // MARK: - Day by day
 
     /// Whether the span on screen is one calendar day, drawn by the hour.
     private var isOneDay: Bool { span.isOneDay(custom: customDays) }
@@ -613,8 +608,6 @@ struct TokenSpendView: View {
         date.formatted(.dateTime.month(.abbreviated).day().locale(LocalizationSource.locale))
     }
 
-    // MARK: - When
-
     /// The hours of the day, as a profile.
     ///
     /// Read off the ledger's quarter-hour buckets, which are the only place
@@ -682,8 +675,6 @@ struct TokenSpendView: View {
         }
     }
 
-    // MARK: - The pattern
-
     /// Which days, rather than how much — and the habits that follow from it.
     ///
     /// The bar chart above answers "how heavy was each day"; this answers
@@ -719,8 +710,6 @@ struct TokenSpendView: View {
             .padding(.vertical, 14)
         }
     }
-
-    // MARK: - Where it went
 
     private var agents: some View {
         SettingsGroup(String.localized("By agent")) {
@@ -794,17 +783,31 @@ struct TokenSpendView: View {
                         // Which agents sent work to it — one model can belong
                         // to two, and the row would otherwise look like it
                         // belongs to whichever is listed first above.
-                        subtitle: model.agents.map(\.displayName).joined(separator: " · ")
+                        subtitle: model.agents.map(\.displayName).joined(separator: " · "),
+                        // The maker's mark, by the name (`RecapVendorMark`).
+                        // A model of a maker the app has no mark for gets a
+                        // plain chip, never another company's mark, and keeps
+                        // its title level with the rest.
+                        icon: RecapVendorMark.resource(forModel: model.name),
+                        symbol: "cpu"
                     ) {
                         HStack(spacing: 10) {
                             ShareBar(share: model.share)
                                 .frame(width: 64, height: 6)
 
-                            Text(String.localized("\(TokenCount.short(model.tokens)) tokens"))
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                                .frame(width: 76, alignment: .trailing)
+                            // The amount over its tokens, in one column of a
+                            // fixed width, so every row's bar starts at the
+                            // same place however long its figures are.
+                            VStack(alignment: .trailing, spacing: 2) {
+                                CostText(cost: model.cost, unpriced: model.unpricedTokens)
+                                    .font(.system(size: 13))
+                                Text(String.localized("\(TokenCount.short(model.tokens)) tokens"))
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 92, alignment: .trailing)
 
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 11, weight: .semibold))
@@ -840,8 +843,6 @@ struct TokenSpendView: View {
             }
         }
     }
-
-    // MARK: - Where the work happened
 
     /// One row per project identity, with ambiguous directory names expanded.
     private func projects(_ summary: SpendSummary) -> some View {
@@ -934,8 +935,6 @@ struct TokenSpendView: View {
         return "\(when) · \(project)"
     }
 
-    // MARK: - What the figures are not
-
     private func footnote(_ summary: SpendSummary) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             // The same warning the card carries, and for the same reason: it
@@ -943,7 +942,8 @@ struct TokenSpendView: View {
             // wording is generic on purpose — some records come from an export
             // that can cover more than this Mac, so "local logs" would make a
             // promise about the account that Pulse cannot keep.
-            Text(localized: "Usage records, estimated at models.dev API rates—not an actual bill.")
+            Text(localized: "Usage records, estimated at published API rates—not an actual bill.")
+            if summary.usesCustomPrices { Text(localized: "Some models use prices you set.") }
 
             // **Some sources can only attest to part of their counts.** Where
             // one of those fed this span, the totals are the known subset; the
@@ -983,8 +983,6 @@ struct TokenSpendView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 4)
     }
-
-    // MARK: - Formatting
 
     private static func shortDate(_ date: Date) -> String {
         date.formatted(.dateTime.month(.abbreviated).day().locale(LocalizationSource.locale))
