@@ -38,7 +38,7 @@ CodexBar 不进 `Package.swift`，也不作为子模块编译。工作区里若�
 | 同时有短窗口和长窗口 | `dualQuota`：内环短（约 5 小时或不超过 12 小时的 `.other`），外环长（周、月，或更长的 `.other`）。标题只印短窗口的剩余。 |
 | Codex，且已有配额窗口 | 只留一个环，用 `headlineWindow`。周限额和 5 小时不再拆成双环。 |
 | Cursor 同时有 `cursorModels` 与 `otherModels` | 内环 Cursor Models，外环 Other Models。钉住某一侧时内外对调。 |
-| Antigravity 同时报 Gemini 与 Claude and GPT，且账号未拆成两枚环 | 内环 Gemini，外环 Claude and GPT。优先用已耗尽的窗口，否则用周限额。 |
+| Antigravity 同时报 Gemini 与 Claude and GPT，且账号未拆成两枚环 | 内环 Gemini，外环 Claude and GPT。优先用已耗尽的窗口，否则用周限额。Gemini 4 Argon 不进这对双环；打开「每个模型分组一个圆环」后最多三枚轨上的环，并可逐组关闭。只装了 Gemini.app 时，从 `~/.gemini/bin/agy` 读取。 |
 | Qoder，且有团队或附加额度池（`.sharedCredits` 窗口） | `singleQuota`：这是限额的百分比，和其他额度环一样排在额度一侧，标题是剩余百分比。积分数（`creditCount`）仍保留，只在没有百分比时才印。 |
 | Qoder，只报告积分数 | 余额轨。标题是个人额度加共享额度的整数积分（`qoder.credits` + `qoder.shared`），例如 `300 cr`，不是 `100%`。 |
 | OpenAI、xAI，且花费窗口的估计是用户自己的预算 | `money(.periodSpend)`，标题印剩余预算。 |
@@ -80,6 +80,18 @@ DEBUG 夹具在 `WalletFixtures.swift`，只在调试构建里出现，不写入
 `swift test --filter 'RailGeometryTests|WalletSnapshotTests|WalletConnectionTests|QoderParsingTests|XAIUsageTests|OpenAIUsageServiceTests|CodexHeadlineTests'`
 
 其中 `RailGeometryTests` 的 `DualTrackOlympicRailGeometryTests` 固定：双列左右错开、单列先配额后余额、两枚动作键落在坞的物理边界内。这组断言就是为了挡住下一次上游覆盖。
+
+## 6. 充值账户
+
+坞的余额一侧还可以放用户报上的余额。每一笔是一个名称、一个金额、一个单位和报上的时间，存在 `Application Support/Pulse/purse.json`。美元、人民币和积分各自一行，不加总。
+
+`Pulse --report` 从标准输入读一笔或一组 JSON，按名称替换已有的一笔。服务商自己的读数仍走原来的账号。这一笔标明来源是 `reported`。可选的 `topUp` 是每次充值的额度，单位和 `amount` 相同，例如 `{"name":"ComfyUI","amount":2164,"unit":"credits","topUp":3000}`。之后不带 `topUp` 的报告沿用已经报过的额度。
+
+圆环按种类分色：订阅额度一种，Pulse 自己读到的 API 一种，报上的余额一种。弧长仍是还剩多少；用尽仍是深红色。卡片上的额度条仍按用量变色。ComfyUI、RunPod、AssemblyAI、OpenAI 用各自的标记，和坞上其他圆环同一套。
+
+单列时圆环分三段，段与段之间有一道横线：上面是订阅额度，中间是 Pulse 自己读到的余额，下面是报上的余额。某一段没有账号时，那一道线不画。报上的名称若就是某个服务商，坞上用报上的那一枚代表它。OpenAI 的余额目前是报上的数字，设置里也不再打开它的接口页。
+
+报上的余额在设置侧栏里自成一组，紧挨着「已启用」，每一笔一行。报过 `topUp` 的一笔，圆环按「余额 ÷ 每次充值的额度」画弧；没有报过的只印金额，不画弧。额度是用户自己报的，不写在代码里。Pulse 自己读到的 API 余额（如 xAI）用上游现成的「我的预算」设置作分母。收起后贴在屏幕边上的那一条默认不跟着用尽的圆环变色，圆环自己的颜色不动。
 
 ## 跟 Pulse 时直接接的部分
 

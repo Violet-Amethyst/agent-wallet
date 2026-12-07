@@ -742,6 +742,51 @@ struct RailOffsetTests {
         }
     }
 
+    @Test("Single-column mode puts a read balance before a reported one")
+    func singleColumnSeparatesReportedBalances() {
+        let prevDualTrack = PanelMetrics.usesDualTrack
+        defer { PanelMetrics.useDualTrack(prevDualTrack) }
+        PanelMetrics.useDualTrack(false)
+
+        let mixed = [
+            TestSlot(id: "assembly", isMoney: true),
+            TestSlot(id: "claude", isMoney: false),
+            TestSlot(id: "deepseek", isMoney: true),
+            TestSlot(id: "runpod", isMoney: true),
+            TestSlot(id: "xai", isMoney: true),
+        ]
+        let reported: Set<String> = ["assembly", "runpod"]
+        let geos = DockLayout.slotGeometries(
+            for: mixed,
+            isMoney: { $0.isMoney },
+            isReported: { reported.contains($0.id) },
+            edge: .right,
+            docked: true
+        )
+
+        let claude = geos["claude"]!.along
+        let deepseek = geos["deepseek"]!.along
+        let xai = geos["xai"]!.along
+        let assembly = geos["assembly"]!.along
+        let runpod = geos["runpod"]!.along
+        #expect(claude < deepseek)
+        #expect(deepseek < xai)
+        #expect(xai < assembly)
+        #expect(assembly < runpod)
+
+        let line = DockLayout.singleColumnDivider(
+            after: 3,
+            quotaCount: 1,
+            moneyCount: 4,
+            edge: .right,
+            docked: true
+        )
+        #expect(line != nil)
+        if let line {
+            #expect(line.y > xai && line.y < assembly)
+        }
+    }
+
     @Test("Action buttons (Settings and Quit) lie within rail bounds for dual and single track")
     func actionButtonsWithinRailBounds() {
         let prevDualTrack = PanelMetrics.usesDualTrack

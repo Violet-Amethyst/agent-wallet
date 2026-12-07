@@ -144,6 +144,7 @@ struct FloatingUsagePanelContent: View {
                             wallet: selectedWallet,
                             maxHeight: placement.cardRoom
                         )
+                        .id(selected.account.id)
                         .fixedSize()
                         .background(
                             GeometryReader { proxy in
@@ -397,6 +398,7 @@ struct FloatingUsagePanelContent: View {
         let geometries = DockLayout.slotGeometries(
             for: entries,
             isMoney: { $0.isMoney },
+            isReported: { $0.isReported },
             edge: placement.edge,
             docked: placement.isDocked
         )
@@ -746,6 +748,7 @@ enum PanelHitArea {
         edge: PanelEdge,
         slots: [RailSlot],
         isMoney: (RailSlot) -> Bool = { _ in false },
+        isReported: (RailSlot) -> Bool = { _ in false },
         railTop: CGFloat,
         railLeading: CGFloat,
         docked: Bool
@@ -762,6 +765,7 @@ enum PanelHitArea {
         let geometries = DockLayout.slotGeometries(
             for: slots,
             isMoney: isMoney,
+            isReported: isReported,
             edge: edge,
             docked: docked
         )

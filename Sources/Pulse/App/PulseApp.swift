@@ -35,6 +35,9 @@ enum PulseMain {
         if CommandLine.arguments.contains(UsageReport.modeArgument) {
             exit(UsageReport.run())
         }
+        if CommandLine.arguments.contains(PurseReport.modeArgument) {
+            exit(PurseReport.run())
+        }
 
         // The recap probe: read-only like `--json`, so it is settled before
         // the migration for the same reason.

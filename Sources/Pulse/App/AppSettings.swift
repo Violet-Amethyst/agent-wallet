@@ -454,6 +454,14 @@ final class AppSettings {
         didSet { splitAccountsChanged(from: oldValue) }
     }
 
+    /// Which model groups get a ring on a split account, by account id, in
+    /// no particular order. A missing entry is every group. Stored as a
+    /// choice rather than read off a reading, so the rail's budget moves only
+    /// when a setting does.
+    var shownModelGroups: [String: [String]] {
+        didSet { shownModelGroupsChanged(from: oldValue) }
+    }
+
     /// Whether this is the settings the running app is drawn from, and so the
     /// one allowed to move `PanelMetrics` — and `Money`, by the same rule.
     ///
@@ -677,6 +685,12 @@ final class AppSettings {
     }
     /// Written only by `AppSettings+Accounts`, like `extensions`.
     var extensionProblems: [ExtensionCatalog.Problem] = []
+
+    /// Balances the user reported. Loaded from `purse.json` at launch, not
+    /// from defaults: a command can write the file while the app is closed.
+    var purseEntries: [PurseEntry] = [] {
+        didSet { purseEntriesChanged(from: oldValue) }
+    }
 
     /// Discovery is metadata only. Neither list enables anything on its own.
     var detectedProviders: Set<Provider> = []
@@ -1055,6 +1069,7 @@ final class AppSettings {
         showsSecondRing: Bool = Default.showsSecondRing,
         animatesRingActivity: Bool = Default.animatesRingActivity,
         splitAccounts: Set<String> = [],
+        shownModelGroups: [String: [String]] = [:],
         spendSpan: SpendSpan = .default,
         spendCustomDays: ClosedRange<Date>? = nil,
         spendActivityView: ActivityView = .default,
@@ -1123,6 +1138,7 @@ final class AppSettings {
         self.showsSecondRing = showsSecondRing
         self.animatesRingActivity = animatesRingActivity
         self.splitAccounts = splitAccounts
+        self.shownModelGroups = shownModelGroups
         self.spendSpan = spendSpan
         self.spendCustomDays = spendCustomDays ?? Self.defaultSpendCustomDays()
         self.spendActivityView = spendActivityView
@@ -1141,6 +1157,7 @@ final class AppSettings {
         // Before anything is read: MiniMax CN's settings become MiniMax's.
         MiniMaxMerge.migrate(defaults: .standard)
         let settings = restoredSettings(from: .standard)
+        settings.loadPurse()
         settings.applyRestored()
         return settings
     }
@@ -1204,7 +1221,7 @@ final class AppSettings {
             extraAccounts: extras,
             providerOrder: defaults.stringArray(forKey: Key.providerOrder) ?? [],
             language: defaults.settingsChoice(Key.language) ?? .system,
-            pinnedWindows: defaults.dictionary(forKey: Key.pinnedWindows) as? [String: String] ?? [:],
+            pinnedWindows: codexPinsNamedLikeHTTP(defaults.dictionary(forKey: Key.pinnedWindows) as? [String: String] ?? [:]),
             sources: defaults.dictionary(forKey: Key.sources) as? [String: String] ?? [:],
             sessionBrowsers: defaults.dictionary(forKey: Key.sessionBrowsers) as? [String: String] ?? [:],
             ringTints: defaults.dictionary(forKey: Key.ringTints) as? [String: String] ?? [:],
@@ -1247,6 +1264,7 @@ final class AppSettings {
                 Key.animatesRingActivity, default: Default.animatesRingActivity
             ),
             splitAccounts: Set(defaults.stringArray(forKey: Key.splitAccounts) ?? []),
+            shownModelGroups: defaults.dictionary(forKey: Key.shownModelGroups) as? [String: [String]] ?? [:],
             spendSpan: Self.storedSpendSpan(in: defaults),
             spendCustomDays: Self.storedSpendCustomDays(in: defaults),
             spendActivityView: Self.storedSpendActivityView(in: defaults),

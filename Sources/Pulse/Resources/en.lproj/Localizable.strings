@@ -375,6 +375,7 @@
 "Finds it in the browser you signed in with." = "Finds it in the browser you signed in with.";
 "Read" = "Read";
 "No browser cookie store was found." = "No browser cookie store was found.";
+"macOS didn't allow Pulse to read %@'s cookies. In System Settings › Privacy & Security › Full Disk Access, turn on Pulse (if it is already on, remove it and add it again), then quit and reopen Pulse." = "macOS didn't allow Pulse to read %@'s cookies. In System Settings › Privacy & Security › Full Disk Access, turn on Pulse (if it is already on, remove it and add it again), then quit and reopen Pulse.";
 "No Chromium browser was found." = "No Chromium browser was found.";
 "No Devin session found. Sign in at app.devin.ai first." = "No Devin session found. Sign in at app.devin.ai first.";
 "Token and organization" = "Token and organization";
@@ -519,7 +520,10 @@
 
 /* Splitting one account's rail ring into one per model group */
 "A ring for each model group" = "A ring for each model group";
-"Gemini and the third-party models draw on separate allowances. One ring can only follow the busier of the two." = "Gemini and the third-party models draw on separate allowances. One ring can only follow the busier of the two.";
+"Antigravity's model groups draw on separate allowances. Turn this on to put each group, including Gemini 4 Argon, on its own ring." = "Antigravity's model groups draw on separate allowances. Turn this on to put each group, including Gemini 4 Argon, on its own ring.";
+"Ring for %@" = "Ring for %@";
+"Shown on the panel." = "Shown on the panel.";
+"Not shown on the panel." = "Not shown on the panel.";
 "%@ didn't answer, so there is nothing to chart yet. Try again in a moment." = "%@ didn't answer, so there is nothing to chart yet. Try again in a moment.";
 "Add a key above and Pulse can read this account's history." = "Add a key above and Pulse can read this account's history.";
 "This account is switched off, so Pulse hasn't asked for its history." = "This account is switched off, so Pulse hasn't asked for its history.";
@@ -1304,3 +1308,10 @@
 "Sign in to xAI Console in your browser, or add a Management Key in Settings." = "Sign in to xAI Console in your browser, or add a Management Key in Settings.";
 "Subscription cycle" = "Subscription cycle";
 "Requests" = "Requests";
+
+/* Reported balances */
+"Top-ups" = "Top-ups";
+"You reported this" = "You reported this";
+"These figures are what you reported. Pulse has not read them from the service." = "These figures are what you reported. Pulse has not read them from the service.";
+"No top-ups yet." = "No top-ups yet.";
+"Top-up size" = "Top-up size";

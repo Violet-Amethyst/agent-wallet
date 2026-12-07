@@ -137,6 +137,16 @@ struct SettingsView: View {
                         case .general: GeneralPane(settings: settings, shortcuts: shortcuts)
                         case .notifications: NotificationsPane(store: store, settings: settings, alerts: alerts)
                         case .network: NetworkPane(store: store, settings: settings)
+                        case .account(let account) where account.provider == .purse:
+                            PurseSettingsView(settings: settings, focus: account.slot)
+                        case .account(let account) where AppSettings.reportStandsIn(
+                            for: account.provider,
+                            reported: Set(settings.purseEntries.map(\.id))
+                        ):
+                            PurseSettingsView(
+                                settings: settings,
+                                focus: PurseEntry.slug(account.provider.displayName)
+                            )
                         case .account(let account):
                             AccountPane(
                                 account: account, store: store, settings: settings,
@@ -146,6 +156,7 @@ struct SettingsView: View {
                             TokenSpendPane(settings: settings, model: spend, openRecap: openRecap, scroll: proxy)
                         case .about: AboutPane(update: update)
                         case .integrations: DeveloperIntegrationsView(settings: settings)
+                        case .topUps: PurseSettingsView(settings: settings)
                         case .extensions:
                             ExtensionsSettingsView(settings: settings) { navigation.pane = .account($0) }
                         }

@@ -10,11 +10,18 @@ import Testing
 struct HandWrittenProviderCoverageTests {
     @Test("Every provider is answered by exactly one of handWritten or profile")
     func exactlyOne() {
-        for provider in Provider.allCases {
+        for provider in Provider.allCases where provider != .purse {
             let written = provider.handWritten != nil
             let profiled = provider.profile != nil
             #expect(written != profiled, "\(provider.rawValue) is \(written ? "both" : "neither")")
         }
+    }
+
+    @Test("A reported balance is neither: it is never fetched, so no switch over services names it")
+    func purseIsNeither() {
+        #expect(Provider.purse.handWritten == nil)
+        #expect(Provider.purse.profile == nil)
+        #expect(!Provider.builtIn.contains(.purse))
     }
 
     @Test("Every HandWrittenProvider case maps back to the Provider it names")

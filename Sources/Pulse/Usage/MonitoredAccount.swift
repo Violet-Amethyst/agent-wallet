@@ -36,6 +36,15 @@ struct AccountKey: Hashable, Codable, Sendable, Identifiable {
     /// one Pulse signed in to itself.
     var isPrimary: Bool { slot.isEmpty }
 
+    /// The mark drawn for this account. A reported balance uses its own
+    /// service's mark when one is bundled.
+    var iconResource: String {
+        if provider == .purse, let mark = PurseEntry.iconResource(for: slot) {
+            return mark
+        }
+        return provider.iconResource
+    }
+
     init?(id: String) {
         let parts = id.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
         guard let first = parts.first, let provider = Provider(rawValue: String(first)) else { return nil }
@@ -86,7 +95,8 @@ struct RailSlot: Hashable, Identifiable, Sendable {
     static func rail(
         for accounts: [AccountKey],
         isSplit: (AccountKey) -> Bool,
-        groups: (AccountKey) -> [String]
+        groups: (AccountKey) -> [String],
+        shown: (AccountKey) -> [String]? = { _ in nil }
     ) -> [RailSlot] {
         accounts.flatMap { account -> [RailSlot] in
             guard isSplit(account) else { return [RailSlot(account)] }
@@ -94,17 +104,21 @@ struct RailSlot: Hashable, Identifiable, Sendable {
 
             // More groups than the rail budgeted for: stay whole. `railSlotCount`
             // reserves `modelGroupCount` per split account and `PanelMetrics`
-            // sizes the rail from that, so drawing a third would run past the end
-            // of the rail and have it sliced off — what happened the first time a
-            // seventh account existed. Taking the first two instead would file
-            // the third group's limits under no ring at all, which is the silent
-            // loss `modelGroups(of:)` refuses two lines below. One ring showing
-            // the busiest of three is worse than two rings; it is not worse than
-            // a limit nobody can see.
+            // sizes the rail from that, so drawing one past the budget would run
+            // past the end of the rail and have it sliced off. Taking the first
+            // few instead would file the rest under no ring at all. One ring
+            // showing the busiest group is worse than several rings; it is not
+            // worse than a limit nobody can see.
             guard groups.count > 1, groups.count <= account.provider.modelGroupCount else {
                 return [RailSlot(account)]
             }
-            return groups.map { RailSlot(account, group: $0) }
+            // Only the groups chosen to show, in the reading's order: a group
+            // somebody never uses need not cost a ring. Nil is every group. A
+            // choice that matches none of what the reading carries — groups
+            // renamed since — keeps the account whole rather than drawing nothing.
+            let chosen = shown(account).map { wanted in groups.filter(wanted.contains) } ?? groups
+            guard !chosen.isEmpty else { return [RailSlot(account)] }
+            return chosen.map { RailSlot(account, group: $0) }
         }
     }
 

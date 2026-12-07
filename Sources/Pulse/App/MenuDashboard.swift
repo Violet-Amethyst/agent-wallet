@@ -44,7 +44,7 @@ struct MenuDashboard: View {
     static let leading: CGFloat = 14
     static let trailing: CGFloat = 15.5
 
-    private var accounts: [AccountKey] { settings.shownAccounts }
+    private var accounts: [AccountKey] { settings.railAccounts }
 
     private var selectedAccount: AccountKey? {
         model.selected.flatMap(AccountKey.init(id:)).flatMap { accounts.contains($0) ? $0 : nil }
@@ -87,7 +87,7 @@ struct MenuDashboard: View {
             }
             ForEach(accounts, id: \.id) { account in
                 tab(id: account.id, label: settings.label(for: account), labelled: labelled) {
-                    LobeIconView(resource: account.provider.iconResource, size: 15)
+                    LobeIconView(resource: account.iconResource, size: 15)
                 }
             }
         }
@@ -155,7 +155,7 @@ struct MenuDashboard: View {
         } ?? (reading.money == nil ? String.localized("No reading") : nil)
 
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            LobeIconView(resource: account.provider.iconResource, size: 15)
+            LobeIconView(resource: account.iconResource, size: 15)
                 .foregroundStyle(.primary)
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
             VStack(alignment: .leading, spacing: 1) {

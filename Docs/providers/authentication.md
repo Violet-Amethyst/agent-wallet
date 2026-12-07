@@ -134,6 +134,8 @@ Tokens last about **sixty days** (measured from `exp` on one Mac). No refresh en
 
 `OAuthLogin.Configuration.of(.grokBot)` is nil. `fetchAdded` still calls `OAuthLogin.refresh` when the token is no longer fresh; that fails closed into `.signedOut`, which is the honest path.
 
+**A renewal that fails is classified, not assumed signed out** (`LiveUsageServices.renewalFailure`). The token endpoint not answering is `.unreachable`, a 429 `.rateLimited`, a 5xx `.serverError`, an unreadable reply `.unreadableReply`; only a refusal (400/401/403, such as `invalid_grant`) or a provider with no renewal is `.signedOut`. Every failure used to be `.signedOut`, which takes no cached reading, so a dropped network cleared the ring and asked for a sign-in over a login that was still good. `RenewalFailureTests`.
+
 Pulse does **not** read `~/Library/Application Support/Grok Bot/sand-secrets.json`. That file was identified during investigation; the extra-account token Pulse obtained itself is what is stored.
 
 ## Browser cookies — Ollama Cloud only
@@ -149,6 +151,9 @@ Failure class this feature keeps rediscovering: **a wrong lookup reads as an emp
 - Edge’s keychain service is `Microsoft Edge Safe Storage`, not a name derived from the display string “Edge”.
 - Default browser first, even if it prompts. A cheap browser with a months-stale session is worse than a prompt.
 - Naming a browser in Settings means *only* that one is opened.
+- **A request carrying a session in a hand-set `Cookie` header never follows a redirect** (`NoRedirects`). URLSession forwards hand-set headers to wherever a 3xx points, another host included. `ProfileHTTP` always did this; Qoder, StepFun, Xiaomi, OpenCode Go and its console, and Claude Desktop's session did not until 2026-11-05. xAI's console route sets its header by name rather than literally, so a search for `"Cookie"` does not find it; `XAIUsageService.redirectPolicy` decides per request. A 3xx arrives as itself and is read as the session being turned away. `CookieRedirectTests` pins it with a stubbed cross-host 302.
+- **A read that comes back late keeps nothing** (`ProviderCredentialModel.sessionReadID`). The keychain prompt can hold a read for as long as it is up; switching Qoder's or StepFun's site meanwhile, forgetting the session or saving a key by hand gives the read a new id, and a read whose id or host no longer matches stores nothing.
+- **A store macOS refuses is said as a refusal, not as a missing session.** Full Disk Access, and since macOS 26 the permission to read other apps' data, are tied to the code signature; an ad-hoc signature can lose them, and then every store opens as empty. When a read finds nothing, `BrowserCookies.refused` looks for `EPERM` / `EACCES`. If any store was refused, Settings names that browser and points to Full Disk Access instead of telling the user to sign in again.
 
 Parsers were driven against data built on purpose (synthetic `binarycookies`, Chromium values encrypted with the documented scheme). File discovery on a real machine is not claimed as verified here.
 
