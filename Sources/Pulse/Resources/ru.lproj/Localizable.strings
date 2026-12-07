@@ -1,3 +1,6 @@
+"Runs dim usage --json with the CLI's saved login. Pulse does not read or store its credentials." = "Запускает dim usage --json с сохранённым входом CLI. Pulse не читает и не сохраняет учётные данные.";
+"Uses the login saved by dim auth login." = "Использует вход, сохранённый командой dim auth login.";
+
 /* Menu bar */
 "Settings…" = "Настройки…";
 "Quit Pulse" = "Завершить Pulse";
@@ -26,6 +29,8 @@
 "Setup help" = "Справка по настройке";
 "Connection diagnostics" = "Диагностика подключения";
 "Latest check" = "Последняя проверка";
+"Expanded" = "Развёрнуто";
+"Collapsed" = "Свёрнуто";
 "No completed check since launch." = "С момента запуска ни одна проверка не завершилась.";
 "Checked at" = "Время проверки";
 "Last successful reading" = "Последнее успешное получение данных";
@@ -40,7 +45,7 @@
 "Copy diagnostics" = "Скопировать диагностику";
 "Not recorded" = "Не записано";
 "Read cached usage" = "Расход из кэша";
-"Prints Pulse's saved readings, not the provider's original reply, without fetching or opening credentials." = "Выводит сохранённые показания Pulse, а не исходный ответ сервиса, не обращаясь к сервисам и учётным данным.";
+"Prints Pulse's saved readings without fetching or opening credentials." = "Выводит сохранённые показания Pulse, не обращаясь к сервисам и учётным данным.";
 "Copy command" = "Скопировать команду";
 "Developer kit" = "Набор для разработчиков";
 "Raycast extension, tmux and shell status, and a sketchybar plugin." = "Расширение для Raycast, строка состояния для tmux и оболочки, плагин для sketchybar.";
@@ -51,7 +56,7 @@
 "Opens this account's settings in the installed Pulse app." = "Открывает настройки этого аккаунта в установленном Pulse.";
 "Copy link" = "Скопировать ссылку";
 "Open from terminal" = "Открыть из терминала";
-"Keep Pulse running to update the cache. Every reading includes its age; an old reading is not a live check." = "Чтобы кэш обновлялся, Pulse должен оставаться запущенным. У данных всегда указан их возраст; старые данные не заменяют свежую проверку.";
+"Keep Pulse running to update the cache. Every reading includes its age." = "Чтобы кэш обновлялся, Pulse должен оставаться запущенным. У данных всегда указан их возраст.";
 "Integration files weren't found. Open the installation guide." = "Файлы интеграции не найдены. Откройте руководство по установке.";
 "Export" = "Экспортировать";
 "Pulse Integrations already exists here. Choose another folder." = "Здесь уже есть папка «Pulse Integrations». Выберите другую папку.";
@@ -82,14 +87,14 @@
 "Follow the active display" = "Переходить на активный дисплей";
 "With more than one display, the rail moves to the one the pointer is on." = "Если дисплеев несколько, лента переходит на тот, где находится указатель.";
 "Snap to screen edges" = "Прикреплять к краям экрана";
-"Dragged near an edge, the rail docks to it and turns to run along it. When this is off, dragging only moves the rail and keeps its direction." = "Если подвести ленту к краю экрана, она прикрепляется к нему и разворачивается вдоль него. Если выключено, перетаскивание только перемещает ленту, не меняя её направления.";
+"Near an edge, the rail docks and runs along it." = "У края экрана лента прикрепляется и разворачивается вдоль него.";
 "Left" = "Слева";
 "Top" = "Сверху";
 "Percentages across" = "Проценты в горизонтальной панели";
 "Turn red at" = "Порог красного";
-"Where a ring stops being amber. A spent limit is red whatever this says." = "С какого значения кольцо из жёлтого становится красным. Исчерпанный лимит всегда красный.";
+"Where a ring turns from amber to red. A spent limit is always red." = "С какого значения кольцо становится красным. Исчерпанный лимит всегда красный.";
 "Alert colour when docked" = "Цвет предупреждения у края";
-"Off keeps the collapsed rail neutral even when a limit needs attention." = "Если выключено, свёрнутая лента остаётся нейтральной, даже когда лимит требует внимания.";
+"When off, the collapsed rail shows no alert colour." = "Если выключено, свёрнутая лента не меняет цвет.";
 "Ring activity animation" = "Анимация активности на кольце";
 "The turning mark for a working CLI or a reading being fetched. Off leaves the ring still." = "Вращающийся индикатор, когда работает CLI или загружаются данные. Если выключено, кольцо остаётся неподвижным.";
 "Percentages at the side" = "Проценты в боковой панели";
@@ -97,49 +102,17 @@
 "Time until reset" = "Время до сброса";
 "A second arc outside each ring, showing progress through the current window." = "Вторая дуга снаружи каждого кольца показывает, какая часть текущего периода прошла.";
 "Time ring direction" = "Направление кольца времени";
-"Choose whether the outer arc fills with elapsed time or empties with time remaining." = "Внешняя дуга заполняется по мере прошедшего времени или убывает вместе с оставшимся.";
+"The outer arc fills with time elapsed or empties with time left." = "Внешняя дуга растёт с прошедшим временем или убывает с оставшимся.";
 "Elapsed" = "Прошло";
 "Remaining" = "Осталось";
-"Animated mark" = "Робот";
-"Bot personality" = "Характер робота";
-"Bot shape" = "Форма робота";
-"Bot colour" = "Цвет робота";
-"Its brand colour, or one dealt to stand apart from its neighbours." = "Фирменный цвет сервиса или автоматически подобранный, чтобы отличаться от соседних.";
-"A colour of your own for this bot." = "Выбранный вами цвет для этого робота.";
-"Which body this bot wears. Round unless you change it." = "Форма тела робота. По умолчанию — круг.";
-"Blob" = "Круг";
-"Pebble" = "Камешек";
-"Bean" = "Фасолина";
-"Egg" = "Яйцо";
-"Squircle" = "Скруглённый квадрат";
-"Tablet" = "Плитка";
 "Capsule" = "Капсула";
-"Cylinder" = "Цилиндр";
-"Hexagon" = "Шестиугольник";
 "Gem" = "Самоцвет";
-"Crystal" = "Кристалл";
-"Wedge" = "Клин";
-"Shield" = "Щит";
-"Dome" = "Купол";
 "Arch" = "Арка";
 "Cloud" = "Облако";
-"Teardrop" = "Капля";
-"Leaf" = "Листок";
-"The character it plays: which motions it uses and how fast. Automatic keeps it different from the rings beside it." = "Какие движения использует робот и как быстро. В режиме «Автоматически» он не повторяет роботов на соседних кольцах.";
-"The character you picked for this bot, wherever this ring sits." = "Выбранный характер сохраняется, где бы ни находилось кольцо.";
-"Calm" = "Спокойный";
-"Eager" = "Бодрый";
-"Steady" = "Собранный";
-"Curious" = "Любопытный";
-"Sleepy" = "Сонный";
-"Playful" = "Игривый";
-"Stoic" = "Невозмутимый";
-"Proud" = "Гордый";
-"Draw a bot that reacts to this account instead of the provider's logo." = "Показывать вместо логотипа сервиса робота, который реагирует на состояние аккаунта.";
 "Figure above the ring" = "Значение над кольцом";
 "Show what's left" = "Показывать остаток";
 "Forecast" = "Прогноз";
-"Whether each limit lasts its window, on the card." = "Показывает на карточке, хватит ли каждого лимита до сброса.";
+"Whether each limit runs out early, on the card." = "Показывает на карточке, кончится ли лимит до сброса.";
 "Counts down instead of up, figure and ring together." = "Значение и кольцо показывают остаток, а не израсходованное.";
 "Swaps the two, wherever the panel is." = "Меняет местами значение и кольцо при любом положении панели.";
 "When the panel lies across: docked to the top or bottom, or free." = "Когда панель расположена горизонтально: у верхнего или нижнего края либо свободно.";
@@ -156,7 +129,6 @@
 "Version" = "Версия";
 "Usage data" = "Данные о расходе";
 "Source code" = "Исходный код";
-"The animated marks are a port of github.com/iduu/grokbot-animation, itself a study of the bot on x.ai." = "Анимация роботов перенесена из проекта github.com/iduu/grokbot-animation, который воссоздаёт бота с x.ai.";
 "Credits" = "Благодарности";
 "Provider marks from github.com/lobehub/lobe-icons." = "Логотипы сервисов — из github.com/lobehub/lobe-icons.";
 
@@ -194,6 +166,8 @@
 "Waiting for the next Claude Code response." = "Ожидание следующего ответа Claude Code.";
 "Loading…" = "Загрузка…";
 "No reading" = "Нет данных";
+"Share of this week's usage" = "Доли продуктов в использовании за неделю";
+"As Anthropic reports it. Together the shares make up the whole week." = "Так сообщает Anthropic. Вместе доли составляют всё использование за неделю.";
 "Refreshing…" = "Обновление…";
 "Refresh usage" = "Обновить данные";
 "Activate to refresh usage." = "Активируйте, чтобы обновить данные.";
@@ -222,6 +196,9 @@
 "Which limit the rail's ring tracks." = "Какой лимит отслеживает кольцо на ленте.";
 "Highest usage" = "Наибольший расход";
 "Automatic" = "Автоматически";
+"Default browser" = "Браузер по умолчанию";
+"Default browser (%@)" = "Браузер по умолчанию (%@)";
+"Pulse can't read your default browser. Choose a browser from the list." = "Pulse не может прочитать браузер по умолчанию. Выберите браузер из списка.";
 "Usage endpoint" = "API лимитов";
 "Provider tooling" = "Инструменты сервиса";
 "Use the endpoint when possible, the other route when not." = "По возможности API, иначе — другой способ.";
@@ -258,13 +235,12 @@
 "%@ available" = "Доступно: %@";
 "%@ tokens" = "Токенов: %@";
 "Tokens per day" = "Токены по дням";
-"Counted from this Mac's %@ logs and priced at the published API rates from models.dev. Your plan is a subscription, so this is what the same work would cost through the API — not what you were charged." = "Подсчитано по журналам %@ на этом Mac и оценено по ценам API, опубликованным на models.dev. Ваш тариф — подписка, поэтому это стоимость той же работы через API, а не сумма, которую с вас списали.";
 "No published price for %@, so those tokens are counted but not costed." = "Для %@ нет опубликованной цены: эти токены учтены, но их стоимость не оценена.";
 "Reading logs" = "Чтение журналов";
 "No history yet" = "Истории пока нет";
 "Nothing has been logged on this Mac yet, so there is no history to add up." = "На этом Mac ещё нет записей в журналах, поэтому подсчитывать нечего.";
 "Token spend reading is off" = "Параметр «Читать локальные записи о расходе» выключен";
-"This history comes from the usage records on this Mac, which Pulse reads only while Token spend reading is on." = "Эта история складывается из записей о расходе на этом Mac, а Pulse читает их, только когда включено «Читать локальные записи о расходе».";
+"From this Mac's usage records." = "По записям о расходе на этом Mac.";
 "Account total" = "Всего по аккаунту";
 
 /* Budget estimate */
@@ -273,7 +249,7 @@
 "Top model" = "Основная модель";
 "Estimated value" = "Оценочная стоимость";
 "%@ used so far" = "Уже использовано %@";
-"An estimate, not a reported figure: what this Mac spent since each window opened, divided by the percentage the provider says is used. When the percentage rises while this Mac spends nothing, the account is being used elsewhere — another computer, or the website — and that window isn't estimated until it resets. If both are in use at once, the figure reads low. Windows with too little use to extrapolate from are left out." = "Это оценка, а не данные сервиса: расход этого Mac с начала каждого периода, делённый на процент использования, который сообщает сервис. Если процент растёт, а этот Mac ничего не тратит, аккаунт используется где-то ещё — на другом компьютере или на сайте, — и до сброса этот период не оценивается. Если аккаунт используется и здесь, и в другом месте одновременно, оценка занижена. Периоды, в которых расхода слишком мало для экстраполяции, не учитываются.";
+"An estimate: this Mac's spend this window, divided by the used percentage the provider reports. It reads low when the account is also used elsewhere; if the percentage rises while this Mac spends nothing, the window is no longer estimated. Windows with too little use are left out." = "Оценка: расход этого Mac за период, делённый на процент использования от сервиса. Если аккаунт используется и в другом месте, она занижена; если процент растёт, а этот Mac ничего не тратит, период больше не оценивается. Периоды с малым расходом не показаны.";
 "Also used somewhere this Mac's logs can't see" = "Расход есть и вне этого Mac";
 "Not estimated" = "Не оценивается";
 
@@ -299,7 +275,7 @@
 "How limit bars are drawn on the card and in the menu." = "Как рисуются шкалы лимитов на карточке и в меню.";
 "Continuous" = "Сплошные";
 "Segmented" = "Делениями";
-"The rail's ends and the card's tail follow the ring's own curve." = "Концы ленты и хвостик карточки повторяют изгиб кольца.";
+"The rail's ends follow the ring's own curve." = "Концы ленты повторяют изгиб кольца.";
 "How much air there is between the rings." = "Расстояние между кольцами.";
 "Tight" = "Узкий";
 "Loose" = "Широкий";
@@ -328,10 +304,10 @@
 "Black" = "Чёрный";
 "Light" = "Светлый";
 "Transparency" = "Прозрачность";
-"Clearer to the right, and the text turns from white to black. Black text is hard to read over dark windows." = "Чем правее, тем прозрачнее, а текст переходит от белого к чёрному. Чёрный текст плохо виден поверх тёмных окон.";
+"Clearer to the right; the text turns black, which is hard to read over dark windows." = "Правее — прозрачнее, а текст темнеет до чёрного; на тёмных окнах его плохо видно.";
 "Open Antigravity to see its usage." = "Откройте Antigravity, чтобы видеть расход.";
 "Asks the language server Antigravity runs while it is open." = "Запрашивает языковой сервер, который работает, пока открыт Antigravity.";
-"Reads Antigravity while it is open, and the agy CLI when it is not." = "Пока Antigravity открыт, данные читаются из него, а когда закрыт — через CLI agy.";
+"Reads Antigravity while it is open, else the agy CLI." = "Пока Antigravity открыт, читает из него, иначе — через CLI agy.";
 "CLI" = "CLI";
 "Asks the agy CLI, using the login it already saved." = "Использует CLI agy и уже сохранённые в нём данные входа.";
 "The agy CLI isn't installed. Install it, or choose another source in Settings." = "CLI agy не установлен. Установите его или выберите другой источник в настройках.";
@@ -341,7 +317,7 @@
 "Sign in to Cursor to see usage." = "Войдите в Cursor, чтобы видеть расход.";
 "Cursor's saved login was refused. Open Cursor to renew it." = "Сохранённый вход Cursor отклонён. Откройте Cursor, чтобы продлить его.";
 "Sign in to Grok to see usage." = "Войдите в Grok, чтобы видеть расход.";
-"Grok's saved login expired. Use Grok to renew it." = "Срок сохранённого входа Grok истёк. Воспользуйтесь Grok, чтобы продлить его.";
+"Grok's login expired. Use Grok to renew it." = "Вход Grok истёк. Воспользуйтесь Grok, чтобы продлить его.";
 "This Cursor plan doesn't include Grok Bot." = "Ваш тариф Cursor не включает Grok Bot.";
 "Reads your account's limits with the login Cursor saved." = "Читает лимиты аккаунта, используя данные входа из Cursor.";
 "Cursor's own login" = "Вход через Cursor";
@@ -350,8 +326,7 @@
 "Devin's own app" = "Приложение Devin";
 "Reads what Devin saved the last time it started." = "Читает данные, которые Devin сохранил при последнем запуске.";
 "Asks Devin for your quota, with the token you entered." = "Запрашивает квоту у Devin с помощью введённого токена.";
-"A Bearer token from app.devin.ai, then a space, then your organization. Optional — Pulse can read what Devin's app saved. Stored encrypted on this Mac." = "Bearer-токен с app.devin.ai, затем пробел и организация. Необязательно — Pulse может прочитать данные, сохранённые приложением Devin. Хранится в зашифрованном виде на этом Mac.";
-"Grok Bot is billed to your Cursor account." = "Grok Bot оплачивается с вашего аккаунта Cursor.";
+"A Bearer token from app.devin.ai, a space, then your organization. Optional: without it, Pulse reads Devin's app. Stored encrypted on this Mac." = "Bearer-токен с app.devin.ai, пробел и организация. Необязательно: Pulse может прочитать данные приложения Devin. Хранится в зашифрованном виде на этом Mac.";
 "Uses the login Cursor already saved." = "Использует данные входа, уже сохранённые в Cursor.";
 "Refresh" = "Обновить";
 "Pulse %@ is available" = "Доступна версия Pulse %@";
@@ -362,7 +337,7 @@
 "%@ · up to date" = "%@ · последняя версия";
 "Update to %@" = "Обновить до %@";
 "Check automatically" = "Проверять автоматически";
-"Every two hours. Updates are offered, never installed on their own." = "Раз в два часа. Обновления только предлагаются и не устанавливаются сами.";
+"Checks every two hours." = "Проверка раз в два часа.";
 "Couldn't reach the update feed." = "Не удалось подключиться к серверу обновлений.";
 "Uses the key you entered." = "Использует введённый ключ.";
 "API key" = "Ключ API";
@@ -398,7 +373,7 @@
 "That key was refused. Check it in Settings." = "Ключ отклонён. Проверьте его в настройках.";
 "Claude Code's saved login expired. Use Claude Code, or connect the status line." = "Срок сохранённого входа Claude Code истёк. Воспользуйтесь Claude Code или подключите строку состояния.";
 "Keep reading Claude Code's usage after its login expires?" = "Следить за расходом Claude Code, даже когда истечёт срок входа?";
-"Claude Code saves a login that lasts a few hours, and only Claude Code can renew it. It also reports your limits to whatever status line command is registered — Pulse can be that command, and then it keeps working whether the login is fresh or not.\n\nThis edits ~/.claude/settings.json and changes the status line at the bottom of your Claude Code sessions. Any status line you already have keeps working, and you can disconnect it in Settings." = "Claude Code сохраняет вход, который действует несколько часов, и продлить его может только сам Claude Code. Кроме того, Claude Code передаёт данные о лимитах команде, зарегистрированной для строки состояния. Если этой командой станет Pulse, данные будут поступать независимо от того, действует ли вход.\n\nБудет изменён файл ~/.claude/settings.json и строка состояния внизу сеансов Claude Code. Ваша текущая строка состояния продолжит работать, а подключение можно отменить в настройках.";
+"Claude Code's saved login lasts a few hours, and only Claude Code can renew it. Claude Code also sends your limits to the registered status line command; with Pulse as that command, usage stays current after the login expires.\n\nThis edits ~/.claude/settings.json and the status line at the bottom of your Claude Code sessions. Your existing status line keeps working, and you can disconnect in Settings." = "Сохранённый вход Claude Code действует несколько часов, и продлить его может только сам Claude Code. Claude Code также передаёт лимиты команде строки состояния; если этой командой станет Pulse, расход будет обновляться и после истечения входа.\n\nБудет изменён файл ~/.claude/settings.json и строка состояния внизу сеансов Claude Code. Текущая строка состояния продолжит работать, а подключение можно отменить в настройках.";
 "Not now" = "Не сейчас";
 "Order" = "Порядок";
 "Add an API key in Settings." = "Добавьте ключ API в настройках.";
@@ -425,8 +400,14 @@
 "Sign in…" = "Войти…";
 "Sign out" = "Выйти";
 "GitHub account" = "Аккаунт GitHub";
-"Opens GitHub's own page. Pulse asks to read your profile, nothing else." = "Откроется страница GitHub. Pulse запросит только чтение профиля.";
+"Authorize on GitHub's page. Pulse asks only to read your profile." = "Авторизация на GitHub. Pulse запросит только чтение профиля.";
 "Signed in. Pulse holds a read-only token for this Mac." = "Вход выполнен. Pulse хранит на этом Mac токен только для чтения.";
+"Cursor account" = "Аккаунт Cursor";
+"Optional. Without it, Pulse reads the Cursor editor's login." = "Необязательно. Без этого Pulse читает вход редактора Cursor.";
+"JetBrains account" = "Аккаунт JetBrains";
+"Optional. Without it, Pulse reads only the quota the IDE saved." = "Необязательно. Без этого Pulse читает только квоту, сохранённую IDE.";
+"The saved login has expired or was refused. Sign in again." = "Сохранённый вход истёк или был отклонён. Войдите снова.";
+"Signed in. Pulse holds the token for this Mac." = "Вход выполнен. Pulse хранит токен на этом Mac.";
 "The browser didn't come back." = "Браузер не вернул ответ.";
 "Cancel" = "Отменить";
 "Code" = "Код";
@@ -439,6 +420,9 @@
 "Name" = "Название";
 "Remove account" = "Удалить аккаунт";
 "Forgets its login and takes it off the rail." = "Удаляет данные входа и убирает аккаунт с ленты.";
+"Another gateway with its own address, key and name." = "Ещё один шлюз со своим адресом, ключом API и названием.";
+"Add" = "Добавить";
+"Forgets its address and key and takes it off the rail." = "Удаляет адрес и ключ API и убирает аккаунт с ленты.";
 "Remove" = "Удалить";
 "Couldn't save the login on this Mac." = "Не удалось сохранить данные входа на этом Mac.";
 "Sign in to this account again in Settings." = "Снова войдите в этот аккаунт в настройках.";
@@ -465,8 +449,8 @@
 "Desktop app" = "Приложение для Mac";
 "Uses the session the Claude desktop app is signed in with." = "Использует сеанс, в котором выполнен вход в приложении Claude для Mac.";
 "Sign in to the Claude desktop app to see usage." = "Войдите в приложение Claude для Mac, чтобы видеть расход.";
-"Pulse needs your keychain to read the Claude desktop app's session. Refresh to be asked again." = "Pulse нужен доступ к связке ключей, чтобы прочитать сеанс приложения Claude для Mac. Нажмите «Обновить», чтобы запрос появился снова.";
-"Pulse needs your keychain to read Cursor's saved login. Refresh to be asked again." = "Pulse нужен доступ к связке ключей, чтобы прочитать сохранённый вход Cursor. Нажмите «Обновить», чтобы запрос появился снова.";
+"Pulse needs keychain access for the Claude desktop app's session. Refresh to ask again." = "Нужен доступ к связке ключей, чтобы прочитать сеанс приложения Claude для Mac. Нажмите «Обновить», чтобы запросить снова.";
+"Pulse needs keychain access for Cursor's saved login. Refresh to ask again." = "Нужен доступ к связке ключей, чтобы прочитать вход Cursor. Нажмите «Обновить», чтобы запросить снова.";
 "The Claude desktop app's session was refused. Open it and sign in again." = "Сеанс приложения Claude для Mac отклонён. Откройте приложение и войдите снова.";
 
 /* Notifications */
@@ -486,6 +470,13 @@
 "%@ left." = "Осталось %@.";
 "This limit is spent." = "Лимит исчерпан.";
 "This limit has reset." = "Лимит сброшен.";
+"Before a weekly limit resets" = "Перед сбросом недельного лимита";
+"1 day and 1 hour before, if some of it is left. Codex only for now." = "За 1 день и за 1 час до сброса, если от лимита что-то осталось. Пока только для Codex.";
+"Before a limit reset credit expires" = "Перед истечением кредита на сброс лимита";
+"Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh." = "Codex: за 1 день и за 1 час до истечения каждого кредита. Пока это включено, Pulse читает кредиты при каждом обновлении Codex.";
+"%@ left. Resets in %@, at %@." = "Осталось %1$@. Сброс через %2$@ (%3$@).";
+"One expires in %@, at %@." = "Один кредит истекает через %1$@ (%2$@).";
+"%@ are about to expire, the first in %@, at %@." = "Скоро истекают кредиты: %1$@. Первый — через %2$@ (%3$@).";
 
 /* Settings sidebar search */
 "Search" = "Поиск";
@@ -509,7 +500,7 @@
 
 /* The second usage ring */
 "Second limit inside the ring" = "Второй лимит внутри кольца";
-"A thinner ring for the next-fullest limit, where a provider has one." = "Тонкое внутреннее кольцо для второго по расходу лимита, если у сервиса он есть.";
+"An inner ring for the next-fullest limit." = "Внутреннее кольцо для второго по расходу лимита.";
 "That key works. The account has no Coding Plan running on it." = "Ключ действителен, но у аккаунта нет активного Coding Plan.";
 
 /* Usage history read from a provider's own statistics */
@@ -520,7 +511,7 @@
 
 /* Splitting one account's rail ring into one per model group */
 "A ring for each model group" = "Отдельное кольцо для каждой группы моделей";
-"Antigravity's model groups draw on separate allowances. Turn this on to put each group, including Gemini 4 Argon, on its own ring." = "Группы моделей Antigravity расходуют отдельные лимиты. Включите, чтобы у каждой группы, включая Gemini 4 Argon, было своё кольцо.";
+"One ring per model group." = "По кольцу на каждую группу моделей.";
 "Ring for %@" = "Кольцо для %@";
 "Shown on the panel." = "Показывается на панели.";
 "Not shown on the panel." = "Не показывается на панели.";
@@ -533,7 +524,7 @@
 "since top-up" = "с пополнения";
 "of your budget" = "от вашего бюджета";
 "Full tank" = "Полный баланс";
-"What you call a full balance. The ring measures against it." = "Сумма, которую вы считаете полным балансом. Кольцо показывает долю от неё.";
+"The balance the ring counts as full." = "Баланс, который кольцо считает полным.";
 "How much of the balance Pulse last saw you top up to is gone." = "Сколько израсходовано с последнего пополнения, замеченного Pulse.";
 "How much of the figure you set is gone." = "Сколько израсходовано от заданной вами суммы.";
 "From platform.deepseek.com. Stored encrypted on this Mac." = "Можно получить на platform.deepseek.com. Хранится в зашифрованном виде на этом Mac.";
@@ -548,7 +539,6 @@
 "Reading %@…" = "Чтение записей %@…";
 "Span" = "Период";
 "Counting" = "Учитывать";
-"Read from local records and exports, priced at models.dev's published rates." = "Данные из локальных записей и экспортированных файлов по опубликованным ценам models.dev.";
 "Rescan" = "Пересканировать";
 "Total" = "Всего";
 "Reading…" = "Чтение…";
@@ -561,7 +551,6 @@
 "Agents" = "Агенты";
 "By agent" = "По агентам";
 "By model" = "По моделям";
-"Usage records, estimated at models.dev API rates—not an actual bill." = "Оценка по записям о расходе и ценам API на models.dev — не реальный счёт.";
 "API estimate" = "Оценка по ценам API";
 "Partial estimate" = "Неполная оценка";
 "Estimate unavailable" = "Оценка недоступна";
@@ -662,8 +651,8 @@
 "Choose services to monitor" = "Выберите сервисы для отслеживания";
 "Choose services to start monitoring…" = "Выбрать сервисы для отслеживания…";
 "New services detected" = "Найдены новые сервисы";
-"Choose at least one service. Pulse reads its login and checks usage only after you finish. You can change this later in Settings." = "Выберите хотя бы один сервис. Pulse прочитает данные входа и проверит расход только после того, как вы нажмёте «Готово». Позже это можно изменить в настройках.";
-"This version supports more services found on your Mac. Choose any you want to add; your existing choices stay in place." = "Эта версия поддерживает ещё несколько сервисов, найденных на вашем Mac. Отметьте те, что хотите добавить, — прежний выбор сохранится.";
+"Choose at least one service. Pulse reads logins and usage only after you finish; you can change this later in Settings." = "Выберите хотя бы один сервис. Pulse прочитает вход и расход только после «Готово». Позже это можно изменить в настройках.";
+"This version supports more services found on your Mac. Choose any to add; your current choices stay." = "Эта версия поддерживает ещё несколько сервисов на вашем Mac. Отметьте нужные — прежний выбор сохранится.";
 "Detected on this Mac" = "Найден на этом Mac";
 "Select detected services" = "Выбрать найденные";
 "Done" = "Готово";
@@ -672,6 +661,7 @@
 "Reads ~/.codex/auth.json and may run codex app-server with its saved login. Pulse does not request Keychain access." = "Читает ~/.codex/auth.json и может запускать codex app-server с сохранённым входом. Pulse не запрашивает доступ к связке ключей.";
 "Reads the running editor's local language server and connection token, or runs the agy CLI with its saved login. Pulse does not request Keychain access." = "Подключается к локальному языковому серверу запущенного редактора с помощью его токена или запускает CLI agy с сохранённым в нём входом. Pulse не запрашивает доступ к связке ключей.";
 "Reads the login saved in Cursor's local database. No Keychain prompt." = "Читает данные входа из локальной базы данных Cursor. Доступ к связке ключей не запрашивается.";
+"Uses the Cursor account you sign in to in Settings, or the login the Cursor editor saved." = "Использует аккаунт Cursor, в который вы вошли в настройках, или вход, сохранённый редактором Cursor.";
 "Reads the login saved in ~/.grok/auth.json. No Keychain prompt." = "Читает данные входа из ~/.grok/auth.json. Доступ к связке ключей не запрашивается.";
 "Uses a key entered in Settings, or reads OpenCode's auth.json. No Keychain prompt." = "Использует ключ, введённый в настройках, или читает auth.json OpenCode. Доступ к связке ключей не запрашивается.";
 "Uses a key entered in Settings, or reads the saved GLM key files. No Keychain prompt." = "Использует ключ, введённый в настройках, или читает сохранённые файлы ключей GLM. Доступ к связке ключей не запрашивается.";
@@ -692,7 +682,7 @@
 "Server address" = "Адрес сервера";
 "Edit address" = "Изменить адрес";
 "Add the server address in Settings." = "Укажите адрес сервера в настройках.";
-"That address can't be used. It needs https://, unless the server is on your own network." = "Этот адрес не подходит. Нужен https://, если только сервер не находится в вашей сети.";
+"The address needs https://, unless the server is on your own network." = "Адрес должен начинаться с https://, если сервер не в вашей сети.";
 "Sends the key you enter only to the server address you enter. No Keychain prompt." = "Отправляет введённый ключ только на указанный вами адрес сервера. Доступ к связке ключей не запрашивается.";
 "A group API key from your sub2api deployment. Sent only to the address above. Stored encrypted on this Mac." = "API-ключ группы с вашего сервера sub2api. Отправляется только на адрес выше. Хранится в зашифрованном виде на этом Mac.";
 "A Personal Access Token from v2ex.com. Stored encrypted on this Mac." = "Personal Access Token с сайта v2ex.com. Хранится в зашифрованном виде на этом Mac.";
@@ -702,9 +692,12 @@
 "Team credits" = "Кредиты команды";
 "Plan credits" = "Кредиты тарифа";
 "Dedicated credits" = "Целевые кредиты";
+"Reward credits" = "Бонусные кредиты";
 "Show each part of the credits" = "Показывать кредиты по частям";
 "Show credit amounts" = "Показывать число кредитов";
 "Each row on the card also shows the credits, such as 5,843 / 6,000. The rail keeps its percentages." = "В каждой строке карточки также указано число кредитов, например 5 843 / 6 000. На ленте остаются проценты.";
+"Show quota amounts" = "Показывать объём квоты";
+"Each row on the card also shows the amount, such as 176 / 300. The rail keeps its percentages." = "В каждой строке карточки также указано число, например 176 / 300. На ленте остаются проценты.";
 "No session" = "Нет сеанса";
 "Read the session from your browser above to see the account's usage history." = "Считайте сеанс из браузера выше, чтобы увидеть историю использования аккаунта.";
 "The whole account, editor and CLI alike. Used is before discounts and free allowances; charged is what was deducted." = "Весь аккаунт — и редактор, и CLI. «Израсходовано» — до скидок и бесплатных лимитов, «Списано» — то, что вычтено.";
@@ -715,7 +708,7 @@
 "Plan credits, a top-up pack and dedicated credits are spent separately. The total can look ample while one of them is nearly gone." = "Кредиты тарифа, пакет пополнения и целевые кредиты расходуются отдельно. Общий остаток может выглядеть большим, хотя одна из частей почти исчерпана.";
 "%@: %@ credits expire" = "Из них к %1$@ сгорит %2$@";
 "All expire %@" = "Всё сгорит к %@";
-"All expire from %@, in %@ lots" = "Сгорит частями с %1$@";
+"All expire from %@, in %@ lots" = "Всё сгорит частями с %1$@ (частей: %2$@)";
 "From %@: %@ credits expire in turn" = "Из них с %1$@ сгорит частями %2$@";
 "Sign in to Qoder in a browser to see usage." = "Войдите в Qoder в браузере, чтобы видеть расход.";
 "Qoder's saved session expired. Sign in again in your browser." = "Сохранённый сеанс Qoder истёк. Войдите снова в браузере.";
@@ -723,8 +716,9 @@
 "Reads your credits with your signed-in browser session." = "Узнаёт баланс кредитов через ваш сеанс в браузере.";
 "No Qoder session found. Sign in at %@ first." = "Сеанс Qoder не найден. Сначала войдите на %@.";
 "Site" = "Сайт";
-"Where you signed in. Changing it clears the saved session." = "Сайт, на котором выполнен вход. При смене сохранённый сеанс удаляется.";
-"Where your key is from. Each site keeps its own key." = "Сайт, на котором выдан ключ. Для каждого сайта хранится свой ключ.";
+"Where you signed in. Changing it clears the session." = "Сайт, на котором выполнен вход. При смене сеанс удаляется.";
+"Where your key is from. Each site has its own." = "Сайт, выдавший ключ. У каждого сайта свой ключ.";
+"Where you signed in. Each site keeps its own session." = "Сайт, на котором выполнен вход. У каждого сайта свой сеанс.";
 "Sign in to StepFun's platform in a browser to see usage." = "Войдите на платформу StepFun в браузере, чтобы видеть расход.";
 "StepFun's saved session expired. Sign in again in your browser." = "Сохранённый сеанс StepFun истёк. Войдите снова в браузере.";
 "No Step Plan on this StepFun account." = "У этого аккаунта StepFun нет Step Plan.";
@@ -732,7 +726,7 @@
 "No StepFun session found. Sign in at %@ first." = "Сеанс StepFun не найден. Сначала войдите на %@.";
 
 /* Extensions */
-"An extension is a program you add yourself that reports one account's usage. Pulse draws what it prints as a ring, runs it only once you switch it on, and gives it no credentials." = "Расширение — это программа, которую вы добавляете сами; она сообщает расход одного аккаунта. Pulse показывает её вывод в виде кольца, запускает её только после включения и не передаёт ей никаких учётных данных.";
+"An extension is a program you add that reports one account's usage. Pulse draws its output as a ring, runs it only once you switch it on, and gives it no credentials." = "Расширение — программа, которую вы добавляете сами, чтобы сообщать расход одного аккаунта. Pulse рисует её вывод кольцом, запускает только после включения и не даёт ей учётных данных.";
 "Another extension already uses the id %@." = "ID «%@» уже занят другим расширением.";
 "Couldn't be used" = "Не удалось использовать";
 "Each extension is a folder of its own, holding pulse-extension.json and its program." = "Каждое расширение — отдельная папка с файлом pulse-extension.json и программой.";
@@ -742,7 +736,7 @@
 "Extensions folder" = "Папка расширений";
 "Folder" = "Папка";
 "Found" = "Найденные";
-"From its pulse-extension.json. Pulse keeps this extension's settings under it." = "Указан в pulse-extension.json. Под этим ID Pulse хранит настройки расширения.";
+"From pulse-extension.json. Pulse saves this extension's settings under it." = "Из pulse-extension.json. Под этим ID хранятся настройки.";
 "How to write an extension" = "Как написать расширение";
 "Id" = "ID";
 "Its id must be lowercase letters, digits, dots, dashes or underscores, 64 at most." = "ID может состоять только из строчных латинских букв, цифр, точек, дефисов и подчёркиваний — не длиннее 64 символов.";
@@ -772,7 +766,9 @@
 /* Profiled providers: shared wording */
 "No session found. Sign in at %@ first." = "Сеанс не найден. Сначала войдите на %@.";
 "Nothing saved on this Mac yet. Open the service's app once, then retry." = "На этом Mac пока ничего не сохранено. Откройте приложение сервиса хотя бы раз и повторите попытку.";
+"The app didn't save a quota Pulse can read on this Mac." = "Приложение не сохранило на этом Mac квоту, которую Pulse может прочитать.";
 "Read a browser session in Settings." = "Считайте сеанс браузера в настройках.";
+"Open the service's app, or read a browser session in Settings." = "Откройте приложение сервиса или считайте сеанс браузера в настройках.";
 "Sign in with this service's own app or command-line tool first." = "Сначала войдите через приложение или утилиту командной строки этого сервиса.";
 "The browser session expired. Sign in on the website, then read it again in Settings." = "Сеанс браузера истёк. Войдите на сайте, затем снова считайте сеанс в настройках.";
 "The saved login has expired. Sign in again with the service's own app or tool." = "Срок действия сохранённого входа истёк. Войдите снова через приложение или утилиту сервиса.";
@@ -805,9 +801,9 @@
 "From platform.openai.com. Stored encrypted on this Mac." = "Можно получить на platform.openai.com. Хранится в зашифрованном виде на этом Mac.";
 
 /* JetBrains AI */
-"As current as the IDE last left it." = "Данные актуальны на момент последнего сохранения в IDE.";
-"Reads the AI Assistant quota your JetBrains IDE saves on this Mac. Nothing is sent anywhere." = "Читает квоту AI Assistant, которую JetBrains IDE сохраняет на этом Mac. Ничего никуда не отправляется.";
-"The quota your JetBrains IDE saved" = "Квота, сохранённая JetBrains IDE";
+"Without a sign-in, only the IDE's file is read." = "Без входа читается только файл IDE.";
+"Reads the AI quota your JetBrains IDE saves on this Mac. After you sign in to a JetBrains account, Pulse asks JetBrains for it when the IDE saved none." = "Читает квоту AI, которую JetBrains IDE сохраняет на этом Mac. После входа в аккаунт JetBrains Pulse запрашивает её у JetBrains, если IDE её не сохранила.";
+"The IDE's saved quota, or JetBrains once signed in" = "Квота из IDE или, после входа, от JetBrains";
 
 /* Warp */
 "From Warp's settings, under API Keys. Stored encrypted on this Mac." = "Можно получить в настройках Warp, в разделе API Keys. Хранится в зашифрованном виде на этом Mac.";
@@ -868,10 +864,18 @@
 "Bailian CLI" = "Bailian CLI";
 "Runs the Bailian CLI (bl) with its saved login. Pulse does not read or store its credentials." = "Запускает Bailian CLI (bl) с сохранённым в нём входом. Pulse не читает и не хранит его учётные данные.";
 "Uses the login the Bailian CLI already saved." = "Использует вход, уже сохранённый Bailian CLI.";
+/* WorkBuddy */
+"Optional while the WorkBuddy app is open and signed in. To paste by hand, put the same request's User-Agent after the Cookie. Stored encrypted on this Mac." = "Не требуется, пока приложение WorkBuddy открыто и в нём выполнен вход. При ручной вставке добавьте после Cookie заголовок User-Agent того же запроса. Хранится в зашифрованном виде на этом Mac.";
+"Asks the WorkBuddy app while it is open. Otherwise uses a browser session you import in Settings, which may ask for browser Keychain access." = "Пока приложение WorkBuddy открыто, данные запрашиваются через него. Иначе используется сеанс браузера, импортированный в настройках; при импорте может появиться запрос доступа к связке ключей браузера.";
+"Asks the WorkBuddy app while it is open, else uses the browser session." = "Пока приложение WorkBuddy открыто, данные запрашиваются через него, иначе используется сеанс браузера.";
+"Asks only the WorkBuddy app, with its own sign-in, while it is open." = "Данные запрашиваются только через приложение WorkBuddy, от его учётной записи; приложение должно быть открыто.";
+"Open the service's app to see usage." = "Откройте приложение сервиса, чтобы видеть расход.";
+/* Open Design */
+"Reads your open-design.ai sign-in from a browser when you press Read, or else the login the Open Design app saved in ~/.amr. Either is sent only to open-design.ai." = "По нажатию «Считать» берёт вход на open-design.ai из браузера, а иначе — вход, сохранённый приложением Open Design в ~/.amr. И то и другое отправляется только на open-design.ai.";
 /* Nous Portal */
 "Reads the Nous Portal login Hermes Agent saved in ~/.hermes. No Keychain prompt." = "Читает данные входа в Nous Portal, которые Hermes Agent сохранил в ~/.hermes. Доступ к связке ключей не запрашивается.";
 "Hermes Agent's login" = "Вход через Hermes Agent";
-"Uses the login Hermes Agent already saved. Pulse never renews it." = "Использует вход, уже сохранённый Hermes Agent. Pulse никогда его не продлевает.";
+"Uses the login Hermes Agent already saved." = "Использует вход, уже сохранённый Hermes Agent.";
 
 /* Hugging Face */
 "Uses a token entered in Settings, or reads the one hf auth login saved in ~/.cache/huggingface. No Keychain prompt." = "Использует токен, введённый в настройках, или читает токен, который hf auth login сохранил в ~/.cache/huggingface. Доступ к связке ключей не запрашивается.";
@@ -879,6 +883,19 @@
 
 /* Moonshot */
 "From the Kimi Open Platform console, international or China. Stored encrypted on this Mac." = "Можно получить в консоли Kimi Open Platform — международной или китайской. Хранится в зашифрованном виде на этом Mac.";
+
+/* TrustedRouter */
+"An inference API key from trustedrouter.com. Stored encrypted on this Mac." = "API-ключ для запросов к моделям с trustedrouter.com. Хранится в зашифрованном виде на этом Mac.";
+
+/* SiliconFlow */
+"From cloud.siliconflow.com, the international console. Stored encrypted on this Mac." = "Можно получить в международной консоли cloud.siliconflow.com. Хранится в зашифрованном виде на этом Mac.";
+/* SiliconFlow (China) */
+"Copied from your browser. To paste it by hand, copy the Cookie header of a request to cloud.siliconflow.cn. Stored encrypted on this Mac." = "Скопировано из браузера. Чтобы вставить вручную, скопируйте заголовок Cookie запроса к cloud.siliconflow.cn. Хранится в зашифрованном виде на этом Mac.";
+
+/* Tripo */
+"From the API Keys page of the Tripo console. Stored encrypted on this Mac." = "Можно получить на странице API Keys в консоли Tripo. Хранится в зашифрованном виде на этом Mac.";
+"%@ credits" = "Кредитов: %@";
+"%@ credits, %@ reserved" = "Кредитов: %1$@, в резерве: %2$@";
 
 /* Codebuff */
 "Uses a key entered in Settings, or reads the login the codebuff CLI saved in ~/.config/manicode. No Keychain prompt." = "Использует ключ, введённый в настройках, или читает данные входа, которые codebuff CLI сохранил в ~/.config/manicode. Доступ к связке ключей не запрашивается.";
@@ -918,7 +935,7 @@
 "Overview" = "Обзор";
 "Updated just now" = "Обновлено только что";
 "Updated %@" = "Обновлено %@";
-"Estimated from token counts at API prices — not your subscription bill." = "Оценка по числу токенов и ценам API, а не счёт за подписку.";
+"Estimated from token counts at API prices." = "Оценка по числу токенов и ценам API.";
 "Reading local records…" = "Чтение локальных записей…";
 "Usage credits" = "Кредиты";
 "%@ remaining" = "Осталось %@";
@@ -927,15 +944,20 @@
 "Short: week" = "Нед";
 "Short: month" = "Мес";
 "Start windows automatically" = "Автоматический старт периодов";
-"Start a new window after each reset" = "Начинать новый период после каждого сброса";
-"When the 5-hour limit resets, sends “hi” to Haiku through Claude Code, so the next window starts counting then rather than at your next message. Nothing is saved." = "Когда лимит на 5 часов сбрасывается, Pulse отправляет «hi» модели Haiku через Claude Code, и отсчёт следующего периода начинается сразу, а не с вашего следующего сообщения. Ничего не сохраняется.";
-"When the 5-hour or weekly limit resets, sends “hi” to the cheapest model through Codex, so the next window starts counting then rather than at your next message. Nothing is saved." = "Когда сбрасывается лимит на 5 часов или недельный лимит, Pulse отправляет «hi» самой дешёвой модели через Codex, и отсчёт следующего периода начинается сразу, а не с вашего следующего сообщения. Ничего не сохраняется.";
+"Start a new window" = "Начинать новый период";
+"When the 5-hour window isn't counting down, sends “hi” to Haiku through Claude Code. Nothing is saved. A failure is notified once and not retried until the next reset." = "Когда 5-часовое окно не отсчитывается, отправляет «hi» модели Haiku через Claude Code. Ничего не сохраняется. О неудаче сообщает один раз и до следующего сброса не повторяет.";
+"When the 5-hour or weekly window isn't counting down, sends “hi” to the cheapest model through Codex. Nothing is saved. A failure is notified once and not retried until the next reset." = "Когда 5-часовое или недельное окно не отсчитывается, отправляет «hi» самой дешёвой модели через Codex. Ничего не сохраняется. О неудаче сообщает один раз и до следующего сброса не повторяет.";
+"Couldn't start the window" = "Не удалось начать период";
+"The tool didn't answer in time. No retry until the next reset." = "Инструмент не ответил вовремя. До следующего сброса повтора не будет.";
+"The message didn't go through; check that the tool is signed in. No retry until the next reset." = "Сообщение не отправлено; проверьте, что в инструменте выполнен вход. До следующего сброса повтора не будет.";
+"The command-line tool wasn't found. No retry until the next reset." = "Инструмент командной строки не найден. До следующего сброса повтора не будет.";
 "Only between" = "Только в часы";
-"A reset outside these hours is started when they begin. Shared by Claude Code and Codex." = "Если сброс приходится на другое время, новый период запускается, когда наступят эти часы. Общая настройка для Claude Code и Codex.";
+"Starts outside these hours wait until they begin. Shared by Claude Code and Codex." = "Запуски вне этих часов ждут их начала. Общая настройка для Claude Code и Codex.";
 "Last started" = "Последний запуск";
 "Use at your own risk" = "Используйте на свой риск";
 "I understand the risk, turn it on" = "Я понимаю риск, включить";
-"This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that." = "Это не функция Anthropic или OpenAI. Автоматический запуск периодов может быть расценён как обход лимитов и привести к ограничению или блокировке аккаунта. Pulse лишь отправляет одно короткое сообщение через инструмент, в котором вы уже выполнили вход, и не несёт ответственности за последствия для вашего аккаунта. Включайте функцию, только если вы с этим согласны.";
+"This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account." = "Это не функция Anthropic. Автоматический запуск окон может считаться обходом лимитов, и аккаунт могут ограничить или заблокировать. Pulse отправляет одно короткое сообщение через Claude Code и не отвечает за последствия для аккаунта.";
+"This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account." = "Это не функция OpenAI. Автоматический запуск окон может считаться обходом лимитов, и аккаунт могут ограничить или заблокировать. Pulse отправляет одно короткое сообщение через Codex и не отвечает за последствия для аккаунта.";
 "Not started yet" = "Ещё не запускался";
 "%@ · the command-line tool was not found" = "%@ · инструмент командной строки не найден";
 "%@ · it did not go through; check the tool is signed in" = "%@ · отправить не удалось; проверьте, выполнен ли вход в инструменте";
@@ -945,8 +967,6 @@
 "On this Mac" = "На этом Mac";
 "7 days" = "7 дней";
 "31 days" = "31 день";
-"Costs are estimates at API prices." = "Суммы — оценка по ценам API.";
-"API-price estimates. * Partly unpriced." = "Оценка по ценам API. * Часть без цены.";
 "Whole account" = "Весь аккаунт";
 "Couldn't read the history." = "Не удалось прочитать историю.";
 "From %@, for the whole account." = "Данные %@ по всему аккаунту.";
@@ -964,11 +984,26 @@
 "Share and cache hit cover the last 31 days; tokens per second only the last 24 hours, from sending a request to the end of its reply." = "Доля и попадания в кэш — за последние 31 день; токены в секунду — только за последние 24 часа, от отправки запроса до конца ответа.";
 "Too few replies in the last 24 hours to time." = "За последние 24 часа слишком мало ответов, чтобы измерить скорость.";
 "First token is Codex's own measure of how long a turn waited for it." = "«Первый токен» — сколько каждый запрос ждал первого токена, по замерам самого Codex.";
-"Claude Code doesn't record when the first token arrived, so its wait isn't shown." = "Claude Code не записывает, когда пришёл первый токен, поэтому время ожидания не показано.";
+"Claude Code's first token is worked out from how long a reply's opening thinking or tool call streamed; a reply that opens with text has none." = "Первый токен у Claude Code вычисляется по тому, сколько шли размышление или вызов инструмента в начале ответа; ответы, начинающиеся с текста, не учитываются.";
 "%@ s" = "%@ с";
+"Trends" = "Динамика";
+"Average %@" = "В среднем %@";
+"Not enough data in this span." = "За этот период данных мало.";
 "Prompt cache (%@)" = "Кэш промптов (%@)";
 "%@ left" = "осталось %@";
 "Expired" = "истёк";
+"Last step's speed" = "Скорость последнего шага";
+"Card contents" = "Содержимое карточки";
+"Choose what the card shows" = "Выбрать, что показывает карточка";
+"%@ of %@ shown." = "Показано %@ из %@.";
+"Update time" = "Время обновления";
+"Quota amounts" = "Объём квоты";
+"Today, 7 days and 31 days" = "Сегодня, 7 и 31 день";
+"31-day chart" = "График за 31 день";
+"Needs Token spend on." = "Нужно включить «Читать локальные записи о расходе».";
+"Asks Codex's app server on every refresh." = "Спрашивает app server Codex при каждом обновлении.";
+"Turn on Today, 7 days and 31 days under Card contents to see the request log on the card." = "Включите «Сегодня, 7 и 31 день» в «Содержимом карточки», чтобы видеть журнал запросов на карточке.";
+"≈ %@ tok/s · %@" = "≈ %@ ток/с · %@";
 "Prompt cache · %@ chats" = "Кэш промптов · чатов: %@";
 "Soonest in %@" = "ближайший — через %@";
 "Prompt cache" = "Кэш промптов";
@@ -978,23 +1013,16 @@
 "%@ cache" = "кэш на %@";
 "Last used %@" = "последний запрос: %@";
 "The latest one's cache lapsed at %@." = "Кэш последнего чата истёк в %@.";
-"Read from Claude Code's own records: each reply says whether it cached for an hour or five minutes, and a cache lasts that long from the last request that used it. That is the time if nothing before it has changed — switching model, changing tools or compacting starts a new cache. Subagents keep caches of their own and are not listed." = "Берётся из записей самого Claude Code: в каждом ответе указано, кэширован он на час или на пять минут, и кэш живёт столько же с момента последнего запроса, который его использовал. Это время верно, если предшествующая часть диалога не менялась: смена модели, изменение набора инструментов или сжатие контекста создают новый кэш. У субагентов свои кэши, здесь они не показаны.";
-"At least %@ left" = "осталось не менее %@";
-"May have lapsed" = "возможно, истёк";
-"Read from Codex's own records: the model each request used, and when it was sent. On GPT-5.6 and later, OpenAI keeps a cache available for at least 30 minutes after it was last used, and may keep it longer — so this is the time it is guaranteed, not when it ends. Earlier models have no stated lifetime and are not listed. Under heavy traffic a request can still miss within this time." = "Берётся из записей самого Codex: какая модель использовалась в каждом запросе и когда он был отправлен. Для GPT-5.6 и новее OpenAI хранит кэш не менее 30 минут после последнего использования и может хранить дольше, поэтому здесь показано гарантированное время, а не момент окончания. Для более ранних моделей срок хранения не объявлен, и они не показаны. При высокой нагрузке запрос может не попасть в кэш даже в это время.";
-"No conversation is within its guaranteed cache time" = "Нет чатов в пределах гарантированного срока кэша";
-"Kept at least %@" = "хранится не менее %@";
-"The latest one's guaranteed time ended at %@." = "Гарантированный срок последнего чата истёк в %@.";
+"From Claude Code's records: a cache lasts an hour or five minutes from the last request that used it. Switching model, changing tools or compacting starts a new one. Subagents are not included." = "Из записей Claude Code: кэш живёт час или пять минут с последнего запроса, который его использовал. Смена модели или инструментов и сжатие контекста создают новый кэш. Субагенты не учитываются.";
 "Usage panel in the menu" = "Панель расхода в меню";
-"Opens the menu bar menu on an overview of every account, with a tab for each one's limits, plan and spend." = "Меню в строке меню открывается с обзора всех аккаунтов, а у каждого аккаунта есть вкладка с лимитами, тарифом и расходами.";
+"The menu opens on an overview of every account, with a tab for each." = "Меню открывается с обзора всех аккаунтов, у каждого — своя вкладка.";
 "OpenCode console" = "Консоль OpenCode";
 "Account request log" = "Журнал запросов аккаунта";
 "Kept. The detailed card reads every request on the account with it." = "Сеанс сохранён. С ним подробная карточка видит все запросы аккаунта.";
 "No OpenCode console session found. Sign in at opencode.ai first." = "Сеанс консоли OpenCode не найден. Сначала войдите на opencode.ai.";
 "Costs as %@ charged them, for the whole account." = "Суммы — фактические списания %@ по всему аккаунту.";
 "The console session has expired. Read it again in Settings." = "Сеанс консоли истёк. Считайте его снова в настройках.";
-"The request log OpenCode's console keeps for 30 days — every machine and every app on the account, and what each request cost — and the plan's limits, when no key is set or the key is turned away. Pulse keeps only the console's sign-in cookies, encrypted on this Mac." = "Журнал запросов, который консоль OpenCode хранит 30 дней: все устройства и приложения аккаунта и стоимость каждого запроса. Если ключ не задан или отклонён, отсюда же берутся лимиты тарифа. Pulse хранит только cookie входа в консоль, в зашифрованном виде на этом Mac.";
-"Turn on Detailed card above to see the request log on the card." = "Включите параметр «Подробная карточка» выше, чтобы видеть журнал запросов на карточке.";
+"OpenCode's console keeps 30 days of requests: every machine and app on the account, and what each cost. It also gives the plan's limits when no key is set or the key is refused. Pulse keeps only the console's sign-in cookies, encrypted on this Mac." = "Журнал запросов консоли OpenCode за 30 дней: все устройства и приложения аккаунта и стоимость каждого запроса. Без ключа или при отказе ключа отсюда берутся и лимиты тарифа. Pulse хранит только cookie входа в консоль, в зашифрованном виде на этом Mac.";
 "Read from %@ · workspace %@." = "Считано из %@ · рабочее пространство «%@».";
 "The console turned this session away. Sign in again at opencode.ai, then read it again." = "Консоль отклонила этот сеанс. Войдите снова на opencode.ai и считайте сеанс ещё раз.";
 "Read from %@, but the console didn't answer. It will be tried again on the next refresh." = "Считано из %@, но консоль не ответила. Pulse попробует снова при следующем обновлении.";
@@ -1005,35 +1033,15 @@
 "DeepSeek console" = "Консоль DeepSeek";
 "Account usage" = "Расход аккаунта";
 "Kept. The usage history below and the detailed card read the whole account with it." = "Вход сохранён. С ним история расхода ниже и подробная карточка охватывают весь аккаунт.";
-"The usage DeepSeek's console keeps for the account — every key and every machine, day by day, and what was charged — and the balance, when no key is set or the key is turned away. Pulse keeps only the console's sign-in, encrypted on this Mac." = "Расход, который консоль DeepSeek хранит для аккаунта: все ключи и все устройства по дням и фактические списания. Если ключ не задан или отклонён, отсюда же берётся баланс. Pulse хранит только данные входа в консоль, в зашифрованном виде на этом Mac.";
+"DeepSeek's console usage for the account: every key and machine, by day, with what was charged. It also gives the balance when no key is set or the key is refused. Pulse keeps only the console's sign-in, encrypted on this Mac." = "Расход аккаунта из консоли DeepSeek: все ключи и устройства по дням и фактические списания. Без ключа или при отказе ключа отсюда берётся и баланс. Pulse хранит только данные входа в консоль, в зашифрованном виде на этом Mac.";
 "Reads Chrome, Edge, Brave, Arc and other Chromium browsers." = "Читает Chrome, Edge, Brave, Arc и другие браузеры на основе Chromium.";
 "No Chromium browser was found. Sign in at platform.deepseek.com in Chrome, Edge, Brave or Arc." = "Браузер на основе Chromium не найден. Войдите на platform.deepseek.com в Chrome, Edge, Brave или Arc.";
 "No DeepSeek console sign-in found. Sign in at platform.deepseek.com first." = "Вход в консоль DeepSeek не найден. Сначала войдите на platform.deepseek.com.";
 "The console turned this sign-in away. Sign in again at platform.deepseek.com, then read it again." = "Консоль отклонила этот вход. Войдите снова на platform.deepseek.com и считайте данные ещё раз.";
 
-"Last 30 days" = "Последние 30 дней";
-"Last 90 days" = "Последние 90 дней";
-"All sessions" = "Все сессии";
-"Signs of a weaker model" = "Признаки ослабления модели";
 "Period" = "Период";
-"No Codex replies with reasoning in this period" = "За этот период нет ответов Codex с рассуждениями";
-"%@ of %@ long replies stopped at a fixed point" = "Длинных ответов, рассуждения которых остановились на фиксированном значении: %@ из %@";
-"Too few to tell" = "Слишком мало данных";
-"None found" = "Не обнаружено";
-"%@ more" = "Ещё %@";
-"Checked %@ sessions." = "Проверено сессий: %@.";
-"Read from this Mac's Codex records; nothing is sent." = "Данные из записей Codex на этом Mac; ничего не отправляется.";
-"Reasoning stopped at fixed points: the reasoning ended at exactly 516, 1,034, 1,552… tokens. The cause has not been published, and each model has its own usual share, so the share alone does not show that a model was weakened." = "Остановка рассуждений на фиксированных значениях: рассуждения закончились ровно на 516, 1034, 1552… токенах. Причина не опубликована, а доля у каждой модели своя, поэтому по одной доле нельзя судить, была ли модель ослаблена.";
-"Settings quietly lowered: a turn ran on a worse model or lower reasoning than you chose, without you changing anything." = "Тихо пониженные настройки: запрос выполнен на более слабой модели или с меньшим уровнем рассуждений, чем вы выбрали, хотя вы ничего не меняли.";
-"These are signs, not proof: Codex doesn't record which model the server actually used." = "Это признаки, а не доказательства: Codex не записывает, какую модель на самом деле использовал сервер.";
-"Reasoning stopped at fixed points" = "Остановка рассуждений на фиксированных значениях";
-"%@ replies in all" = "Всего ответов: %@";
-"Settings quietly lowered" = "Тихо пониженные настройки";
-"Model: %@ swapped for %@" = "Модель: %@ заменена на %@";
-"Reasoning: %@ lowered to %@" = "Рассуждения: снижены с %@ до %@";
-"Checked %@ sessions: the model and reasoning you chose were never changed." = "Проверено сессий: %@. Выбранные вами модель и уровень рассуждений ни разу не менялись.";
-"%@ other sessions can't be checked: older than Codex 0.144, or run by Codex itself." = "Не проверено сессий: %@ — они созданы до Codex 0.144 или запущены самим Codex.";
 "Service status" = "Статус сервиса";
+"Current status" = "Текущее состояние";
 "Operational" = "Работает нормально";
 "Degraded performance" = "Снижена производительность";
 "Partial outage" = "Частичный сбой";
@@ -1042,7 +1050,7 @@
 "Unrecognised status" = "Неизвестный статус";
 "Couldn't read the status page." = "Не удалось прочитать страницу статуса.";
 "Status page" = "Страница статуса";
-"As %@ reports it on its status page, read when this page opens and every five minutes while it stays open." = "По данным страницы статуса %@. Обновляется при открытии этой страницы и каждые пять минут, пока она открыта.";
+"As %@ reports it on its status page, read when this page opens and every five minutes while it stays open." = "По странице статуса %@: при открытии этой страницы и каждые пять минут.";
 "90 days ago" = "90 дней назад";
 "%@ days ago" = "%@ дн. назад";
 "Now" = "Сейчас";
@@ -1134,7 +1142,7 @@
 "Last month's recap, at the start of the month. Needs Token spend reading." = "Итоги прошлого месяца — в начале месяца. Нужно включить «Читать локальные записи о расходе».";
 "Your %@ recap is ready" = "Итоги за %@ готовы";
 "The recap needs Token spend" = "Для итогов нужен «Расход токенов»";
-"It is built from the usage records on this Mac, which Pulse reads only while Token spend reading is on." = "Итоги строятся по записям о расходе на этом Mac, а Pulse читает их, только когда включено «Читать локальные записи о расходе».";
+"Turn on Token spend reading to build it." = "Для итогов включите «Читать локальные записи о расходе».";
 "Open Token spend" = "Открыть «Расход токенов»";
 "The records could not be read." = "Не удалось прочитать записи.";
 "No records for %@" = "Нет записей за %@";
@@ -1220,7 +1228,7 @@
 // Currency (Settings → General)
 "Currency" = "Валюта";
 "Show estimates in" = "Валюта оценок";
-"Money worked out from API prices: Token spend, estimated value, usage history and the recap. Balances and charges a service reports stay in the currency it gives." = "Суммы, рассчитанные по ценам API, показываются в этой валюте: расход токенов, оценочная стоимость, история расхода и итоги. Баланс и списания, о которых сообщает сервис, остаются в его валюте.";
+"For amounts estimated from API prices. Balances a provider reports keep its currency." = "Для сумм, рассчитанных по ценам API. Баланс от сервиса остаётся в его валюте.";
 "Exchange rate" = "Курс";
 "Rate source" = "Источник курса";
 "Your rate is used. Clear the field to use the day's rate." = "Используется ваш курс. Очистите поле, чтобы вернуться к курсу дня.";
@@ -1238,7 +1246,7 @@
 "Server replies" = "Ответы сервера";
 "Copy replies" = "Скопировать ответы";
 "No reply" = "Нет ответа";
-"Credentials are hidden. A reply can still show the account's email, plan or balance, so it is not in the shared diagnostics. Kept until the next check." = "Учётные данные скрыты. В ответе всё же может быть почта аккаунта, тариф или баланс, поэтому он не входит в диагностику для отправки. Заменяется при следующей проверке.";
+"Credentials are hidden. A reply can show an email or balance, so it stays out of shared diagnostics." = "Учётные данные скрыты. В ответе может быть почта или баланс, поэтому он не входит в диагностику для отправки.";
 "%@ bytes, not text" = "%@ байт, не текст";
 
 // Service status: why a read failed
@@ -1289,7 +1297,6 @@
 "Platform limits" = "Лимиты платформы";
 "Monthly spend ceiling" = "Потолок расходов в месяц";
 "Optional monthly billing ceiling in USD. When set, shows remaining credit against this limit." = "Необязательный месячный лимит расходов в USD. При установке показывает остаток относительно этого лимита.";
-"Optional" = "Необязательно";
 "Developer Platform" = "Платформа разработчика";
 "Team ID" = "ID команды";
 "Found in the console.x.ai URL: /team/{team_id}/... Blank attempts auto-detection from session or uses default." = "Указан в URL console.x.ai: /team/{team_id}/... Если пусто, определяется автоматически из сессии или используется по умолчанию.";
@@ -1315,3 +1322,104 @@
 "These figures are what you reported. Pulse has not read them from the service." = "Эти суммы вы сообщили сами. Pulse не читал их у службы.";
 "No top-ups yet." = "Пополнений пока нет.";
 "Top-up size" = "Размер пополнения";
+"Experimental" = "Экспериментальные функции";
+"Liquid docking" = "Прикрепление каплей";
+"Parts from and snaps to edges like a drop, and lags a little while dragged." = "Отрывается и притягивается, как капля; при перетаскивании слегка отстаёт.";
+"These features are still being tuned and may change or be removed." = "Эти функции ещё дорабатываются и могут измениться или быть удалены.";
+"Test notification" = "Тестовое уведомление";
+"Send" = "Отправить";
+"Sends one now, so you can see that notifications reach you." = "Отправляет уведомление сейчас, чтобы проверить, что уведомления доходят.";
+"Sent. If nothing appeared, check Focus and System Settings › Notifications." = "Отправлено. Если ничего не появилось, проверьте режим фокусирования и Системные настройки › Уведомления.";
+"This is a test notification. Pulse's notifications look like this." = "Это тестовое уведомление. Так выглядят уведомления Pulse.";
+"Pulse has not been allowed to post notifications yet. Press Send again to be asked." = "Pulse пока не получил разрешения на уведомления. Нажмите «Отправить» ещё раз, чтобы запрос появился снова.";
+
+/* Robot in the ring (Open Bot Avatar figures) */
+"Robot in the ring" = "Робот в кольце";
+
+/* Robot colour, personality and shape */
+"Robot colour" = "Цвет робота";
+"Robot figure" = "Облик робота";
+"Every figure shows the same states." = "В любом облике состояния те же.";
+"Replaces the provider's mark and shows what this account is doing. The figures are Open Bot Avatar by Dominik Scholz." = "Заменяет логотип сервиса и показывает, что происходит с этим аккаунтом. Облики робота — Open Bot Avatar от Dominik Scholz.";
+"The robot figures in the rings and their motion are Open Bot Avatar by Dominik Scholz, under the MIT License. Its code runs as it is; the fur is drawn by a Metal port of its renderer." = "Облики робота в кольцах и их движения — Open Bot Avatar от Dominik Scholz (лицензия MIT). Его код запускается без изменений, а мех рисует перенесённый на Metal рендерер.";
+"Controller" = "Геймпад";
+"Barbell" = "Штанга";
+"Mug" = "Кружка";
+"Lightbulb" = "Лампочка";
+"Speech bubble" = "Облачко реплики";
+"Sprout" = "Росток";
+"Watering can" = "Лейка";
+"Book" = "Книга";
+"Brain" = "Мозг";
+"Bull" = "Бык";
+"Bunny" = "Кролик";
+"Camera" = "Фотоаппарат";
+"Cat" = "Кот";
+"Egg" = "Яйцо";
+"Ghost" = "Привидение";
+"Magnifying glass" = "Лупа";
+"Paintbrush" = "Кисть";
+"Palette" = "Палитра";
+"Rocket" = "Ракета";
+"Shield" = "Щит";
+"Star" = "Звезда";
+"Witch's hat" = "Шляпа ведьмы";
+"Chosen so that neighbouring robots differ." = "Подбирается так, чтобы соседние роботы различались.";
+"A colour of your own. The ring keeps its colour." = "Выбранный вами цвет. Цвет кольца не меняется.";
+"The provider's own colour. Where it has none, one that differs from neighbouring robots." = "Фирменный цвет сервиса. Если его нет — цвет, отличный от соседних роботов.";
+"Material" = "Материал";
+"Flat" = "Гладкий";
+"Fluffy" = "Пушистый";
+"A note from the developer" = "Слово от разработчика";
+"Don't show again" = "Больше не показывать";
+"Close" = "Закрыть";
+
+/* Star request: StarRequestBanner, AboutPane */
+"You have used Pulse for two weeks. If it has been useful, a star on GitHub helps others find it." = "Вы пользуетесь Pulse уже две недели. Если он полезен, поставьте звезду на GitHub — так о нём узнают другие.";
+"Star on GitHub" = "Поставить звезду на GitHub";
+"Support Pulse on Afdian" = "Поддержать Pulse на Afdian";
+"Stars help other people find Pulse." = "Звёзды помогают другим людям найти Pulse.";
+
+/* Read usage from: every provider's route, picked or stated (2026-12-02) */
+"Uses the GitHub account you sign in to below." = "Использует аккаунт GitHub, в который вы войдёте ниже.";
+"API key and address" = "Ключ API и адрес";
+"Asks the address you enter below, with its key." = "Обращается по адресу, указанному ниже, с его ключом.";
+"Uses the session read from your browser below." = "Использует сеанс, считанный из браузера ниже.";
+"Uses the key you enter below." = "Использует ключ, введённый ниже.";
+"Saved login" = "Сохранённый вход";
+"Sign-in in Pulse" = "Вход в Pulse";
+"IDE's saved quota" = "Квота, сохранённая IDE";
+"Cursor editor's login" = "Вход редактора Cursor";
+"Uses the key when it answers, else the console session." = "Сначала ключ, а если ответа нет — сеанс консоли.";
+"Uses the browser session, else the login the Open Design app saved." = "Сначала сеанс браузера, а если его нет — вход, сохранённый приложением Open Design.";
+"Reads the quota the IDE saved, else asks JetBrains once you sign in." = "Сначала квота, сохранённая IDE, а если её нет — запрос к JetBrains после входа.";
+"Uses your Cursor sign-in in Pulse, else the Cursor editor's login." = "Сначала аккаунт Cursor, в который вы вошли в Pulse, а если его нет — вход редактора Cursor.";
+"Uses the key you entered, else the login saved on this Mac." = "Сначала введённый ключ, а если его нет — вход, сохранённый на этом Mac.";
+"Uses the key you entered, or the one OpenCode saved." = "Использует введённый ключ или ключ, сохранённый OpenCode.";
+"Uses only the key you entered." = "Использует только введённый ключ.";
+"Uses the key file a GLM tool saved on this Mac." = "Использует файл с ключом, сохранённый инструментом GLM на этом Mac.";
+"Uses the login %@ saved on this Mac." = "Использует вход %@, сохранённый на этом Mac.";
+"Reads only the quota the IDE saved." = "Читает только квоту, сохранённую IDE.";
+"Asks JetBrains with the account you signed in to." = "Запрашивает JetBrains с аккаунтом, в который вы вошли.";
+"Asks Cursor with the account you signed in to." = "Запрашивает Cursor с аккаунтом, в который вы вошли.";
+
+/* Model prices you set (2026-12-02) */
+"From this Mac's %@ logs, priced at published API rates." = "По журналам %@ на этом Mac и опубликованным ценам API.";
+"Read from local records and exports, priced at published API rates." = "Данные из локальных записей и экспортированных файлов по опубликованным ценам API.";
+"Usage records, estimated at published API rates—not an actual bill." = "Оценка по записям о расходе и опубликованным ценам API.";
+"Some models use prices you set." = "Для некоторых моделей используются заданные вами цены.";
+"Price" = "Цена";
+"Set a price…" = "Задать цену…";
+"Change…" = "Изменить…";
+"Restore default" = "Вернуть по умолчанию";
+"Cache write" = "Запись в кэш";
+"US dollars per million tokens. A cache rate left empty is charged at the input rate." = "Доллары США за миллион токенов. Если цена кэша не указана, она считается по цене ввода.";
+"Set by you. Every amount for this model uses it." = "Задана вами. Все суммы по этой модели считаются по ней.";
+"The published rate, from models.dev." = "Опубликованная цена с models.dev.";
+"The rate on the maker's own price page." = "Цена со страницы цен самого производителя.";
+"Reading prices…" = "Чтение цен…";
+"No published price, so its tokens are counted without money. Set one to price them." = "Опубликованной цены нет, поэтому токены учитываются без суммы. Задайте цену, чтобы считать сумму.";
+"Optional" = "Необязательно";
+"Prices you set" = "Заданные вами цены";
+"Restore every default" = "Вернуть все цены по умолчанию";
+"Restore all" = "Вернуть все";

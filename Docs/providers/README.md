@@ -1,8 +1,8 @@
 # Providers
 
-Pulse tracks **seventy-six** built-in quota providers: twenty-four written case by case and fifty-two described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
+Pulse tracks **eighty-four** built-in quota providers: twenty-four written case by case and sixty described by a `ProviderProfile` ([Adding a provider](#adding-a-provider), [Profiled providers](#profiled-providers)). There is no Pulse backend or account; each provider is read by whatever route its product offers — often an undocumented account endpoint the product itself calls, sometimes a documented usage path, sometimes a local helper that exists only while an editor is open.
 
-This directory owns routes, credentials, cookies, extra logins and their failure lessons. Service code is authoritative; historical measurements are labelled; nothing here claims a runtime test of a live account. Not here: extensions (one more case, `.pulseExtension`, left out of `Provider.builtIn` — [`../extensions.md`](../extensions.md)); token spend readers ([`../token-spend.md`](../token-spend.md), [`../token-spend-sources.md`](../token-spend-sources.md)) — do not add one to this directory; Ollama's setup and page parser ([`../ollama-cloud.md`](../ollama-cloud.md)).
+This directory owns routes, credentials, cookies, extra logins and their failure lessons. Service code is authoritative; historical measurements are labelled; live-account checks are claimed only where the provider page explicitly records them. Not here: extensions (one more case, `.pulseExtension`, left out of `Provider.builtIn` — [`../extensions.md`](../extensions.md)); token spend readers ([`../token-spend.md`](../token-spend.md), [`../token-spend-sources.md`](../token-spend-sources.md)) — do not add one to this directory; Ollama's setup and page parser ([`../ollama-cloud.md`](../ollama-cloud.md)).
 
 Shared types: [`UsageProvider.swift`](../../Sources/Pulse/Usage/UsageProvider.swift), [`MonitoredAccount.swift`](../../Sources/Pulse/Usage/MonitoredAccount.swift), [`ProviderUsage.swift`](../../Sources/Pulse/Usage/ProviderUsage.swift), [`UsageSource.swift`](../../Sources/Pulse/Usage/UsageSource.swift). Sign-in machinery: [authentication.md](authentication.md).
 
@@ -25,19 +25,19 @@ Accounts the stored rail does not mention are appended **in name order** (`AppSe
 | `.minimax` | [MiniMax](minimax.md) | `minimax` | Pasted key, one per site (`minimax.io` / `minimaxi.com`) | no | pasted key | no | none |
 | `.copilot` | [GitHub Copilot](copilot.md) | `github` | GitHub device login; token in `keys.dat` | no | sign-in | no | none |
 | `.grok` | [Grok](grok.md) | `grok` | Borrow `~/.grok/auth.json`; Pulse OAuth for extras | yes | one, named (primary) | no | `~/.grok` exists |
-| `.grokBot` | [Grok Bot](grok-bot.md) | `xai` | Cursor cookie; Cursor web login for extras | yes | one, named (primary) | no | **standalone** `Grok Bot.app` only |
+| `.grokBot` | [Grok Bot](grok-bot.md) | `xai` | Cursor web login in Settings, else Cursor editor cookie; Cursor web login for extras | yes | `nil` (Connection **Cursor account** row on primary) | no | **standalone** `Grok Bot.app` only |
 | `.volcengine` | [Volcengine](volcengine.md) | `volcengine` | A pasted `AK:SK` pair, else `arkcli`'s own login (also the fallback when the keys' request is unreachable) | no | arkcli / signed endpoint | no | none — stays off until switched on |
 | `.commandCode` | [Command Code](command-code.md) | `commandcode` | Pasted key, else `~/.commandcode/auth.json` | no | pasted / found key | no | `~/.commandcode/auth.json` exists |
 | `.deepSeek` | [DeepSeek](deepseek.md) | `deepseek` | Pasted key; the console's sign-in from a Chromium browser's `localStorage` as a second credential (balance without a key, and the daily usage) | no | one, documented | no | none |
 | `.devin` | [Devin](devin.md) | `devin` | Browser `localStorage` (no keychain); optional pasted `token org` | no | saved plan / endpoint | no | the app's `state.vscdb` exists |
 | `.xiaomiMiMo` | [Xiaomi Coding Plan](xiaomi-coding-plan.md) | `xiaomimimo` | Browser session for `platform.xiaomimimo.com`, or a pasted `Cookie:` header | no | one, named | no | none |
-| `.sub2api` | [sub2api](sub2api.md) | `sub2api` | Pasted group key, **plus an address the reader types** | no | one, documented | no | none — stays off until switched on |
-| `.newAPI` | [New API](newapi.md) | `newapi` | Pasted relay key, **plus an address the reader types** | no | one, documented | no | none — stays off until switched on |
+| `.sub2api` | [sub2api](sub2api.md) | `sub2api` | Pasted group key, **plus an address the reader types** | yes, typed in | one, documented | no | none — stays off until switched on |
+| `.newAPI` | [New API](newapi.md) | `newapi` | Pasted relay key, **plus an address the reader types** | yes, typed in | one, documented | no | none — stays off until switched on |
 | `.v2ex` | [V2EX](v2ex.md) | `v2ex` | Pasted Personal Access Token | no | one, documented | no | none — stays off until switched on |
 | `.qoder` | [Qoder](qoder.md) | `qoder` | Browser session for the chosen site (`qoder.com` / `qoder.com.cn`), or a pasted `Cookie:` header | no | one, the account page's own | no | `Application Support/Qoder` or `QoderCN`, or `Qoder.app` |
 | `.stepFun` | [StepFun](stepfun.md) | `stepfun` | Browser session for the chosen site (`platform.stepfun.com` / `platform.stepfun.ai`), or a pasted `Cookie:` header | no | one, the console's own | no | `~/.stepcode` (Step Code CLI) |
 
-- **Browser-session providers.** Ollama Cloud, Xiaomi Coding Plan, Qoder and StepFun are the four hand-written providers read from a browser session (profiled ones: [their table](#profiled-providers)). They share [`BrowserCookies.swift`](../../Sources/Pulse/Auth/BrowserCookies.swift) and nothing else: what counts as a session differs per site, and a shared filter would forward whichever cookie any one of them adds next. Qoder's filter is the only deny list, because its session cookie has no published name ([qoder.md](qoder.md)).
+- **Browser-session providers.** Ollama Cloud, Xiaomi Coding Plan, Qoder and StepFun are the four hand-written providers read from a browser session (profiled ones: [their table](#profiled-providers)). They share [`BrowserCookies.swift`](../../Sources/Pulse/Auth/BrowserCookies.swift) and nothing else: what counts as a session differs per site, and a shared filter would forward whichever cookie any one of them adds next. Qoder's filter is a deny list, because its session cookie has no published name ([qoder.md](qoder.md)); profiled providers in the same position use it through `ProviderProfile.wholeSession` (WorkBuddy, NaN Builders on Helmcode), and keep each cookie's scope ([below](#browser-sessions-and-cookie-scope)).
 - **Shared services, separate providers.** Z.ai and GLM Coding Plan share [`ZaiUsageService.swift`](../../Sources/Pulse/Providers/ZaiUsageService.swift); the pair is two rings, two accounts, two keys. MiniMax's two sites are one provider with a site setting, each keeping its own key ([minimax.md](minimax.md)).
 
 ## Subscriptions and API accounts
@@ -53,10 +53,11 @@ Accounts the stored rail does not mention are appended **in name order** (`AppSe
 
 ## Profiled providers
 
-Each is one file under `Sources/Pulse/Providers/Profiled/`, with a notes page here (reply shape, what it leaves out and why) and a user setup page under the same slug in [`../setup/`](../setup/). **Every shape is second-hand**, read from CodexBar's providers and tests (MIT), not from a live account; each page says so, and a captured reply replaces the fixture when someone with an account can produce one.
+Each is one file under `Sources/Pulse/Providers/Profiled/`, with a notes page here (reply shape, what it leaves out and why) and a user setup page under the same slug in [`../setup/`](../setup/). Except for DimAgent, these shapes are **second-hand**, read from CodexBar's providers and tests (MIT), not from a live account; each page says so. DimAgent's shape was observed from its own CLI; its tests use anonymized replacement figures. Open Design's is second-hand too, but read from Open Design's own open-source client rather than CodexBar. TrustedRouter's, SiliconFlow's and Tripo's are also checked against each provider's own API reference (and TrustedRouter's open-source serializer); still no live account.
 
 | `Provider` | Ring name (notes page) | Credential | Money balance |
 |---|---|---|---|
+| `.dimAgent` | [DimAgent](dimagent.md) | the Dim CLI's own login (`dim usage --json`) | |
 | `.clinePass` | [ClinePass](clinepass.md) | pasted key | |
 | `.alibabaCodingPlan` | [Alibaba Coding Plan](alibaba-coding-plan.md) | pasted key | |
 | `.alibabaTokenPlan` | [Alibaba Token Plan](alibaba-token-plan.md) | the tool's own login on this Mac | |
@@ -65,7 +66,7 @@ Each is one file under `Sources/Pulse/Providers/Profiled/`, with a notes page he
 | `.gemini` | [Gemini](gemini.md) | the tool's own login on this Mac | |
 | `.kiloCode` | [Kilo Code](kilo-code.md) | pasted key or the tool's own login | yes |
 | `.augment` | [Augment Code](augment.md) | browser session | |
-| `.jetBrainsAI` | [JetBrains AI](jetbrains-ai.md) | the tool's own login on this Mac | |
+| `.jetBrainsAI` | [JetBrains AI](jetbrains-ai.md) | the IDE's saved quota file; optionally a JetBrains account sign-in (Junie CLI client, `accounts.dat`) for the online quota | |
 | `.t3Chat` | [T3 Chat](t3-chat.md) | browser session | |
 | `.synthetic` | [Synthetic](synthetic.md) | pasted key | |
 | `.elevenLabs` | [ElevenLabs](elevenlabs.md) | pasted key | |
@@ -109,6 +110,13 @@ Each is one file under `Sources/Pulse/Providers/Profiled/`, with a notes page he
 | `.replicate` | [Replicate](replicate.md) | browser session | yes |
 | `.typeSafe` | [TypeSafe](typesafe.md) | browser session | yes |
 | `.vercelAIGateway` | [Vercel AI Gateway](vercel-ai-gateway.md) | pasted key | yes |
+| `.openDesign` | [Open Design](open-design.md) | browser session, else the app's own login (`~/.amr`) | yes |
+| `.trustedRouter` | [TrustedRouter](trustedrouter.md) | pasted key | |
+| `.siliconFlow` | [SiliconFlow](siliconflow.md) | pasted key (international platform; the China one is `.siliconFlowChina`) | yes |
+| `.tripo` | [Tripo](tripo.md) | pasted key | |
+| `.workBuddy` | [WorkBuddy](workbuddy.md) | the running desktop app over its local channel, else a browser session sent with that browser's User-Agent | |
+| `.helmcode` | [Helmcode](helmcode.md) | browser session for the chosen site (Helmcode Cloud / NaN Builders) | |
+| `.siliconFlowChina` | [SiliconFlow (China)](siliconflow-china.md) | browser session (cloud.siliconflow.cn console) | yes |
 
 Left out, and why:
 
@@ -117,7 +125,7 @@ Left out, and why:
 - Report counts or health, not an allowance or a balance: Deepgram, CodeRabbit, Wayfinder, llmman.
 - Would be cost estimates from local logs: Pi, Vertex AI.
 - Report only spend, which Pulse has no place for yet: Fireworks, Groq, ai&.
-- Helmcode needs a session cookie nobody has named, and a site picker.
+- Google Developer Program (the monthly Gen AI & Cloud credit of Google AI Pro and Ultra): CodexBar reads `me.developers.google.com/benefits` by replaying the browser's Google cookies with nothing added — no `SAPISIDHASH`, no special User-Agent — and that is the route Google turned away with a redirect to `ServiceLogin` when Pulse tried it for the Gemini app on 2026-11-27, with more cookies and headers than CodexBar sends.
 
 ## Shared contracts
 
@@ -144,9 +152,13 @@ Some windows carry a length only so the row sorts: Kimi's rolling week, Cursor's
 - **Cookie** (`usesSessionCookie`): Ollama, Xiaomi Coding Plan, Qoder, StepFun and every profiled `.sessionCookie`. SQLite, encrypted under a login-keychain key, so reading raises a permission prompt; Firefox and Safari are offered alongside Chromium.
 - **`localStorage`** (`readsBrowserStorage`, which also covers the cookie providers): Devin and the profiled `.browserStorage` (Windsurf). LevelDB, unencrypted — no prompt, Chromium only ([devin.md](devin.md)). [`ChromiumLocalStorage`](../../Sources/Pulse/Auth/ChromiumLocalStorage.swift) is the only place Pulse parses somebody else's binary format.
 
+### Browser sessions and cookie scope
+
+A read for a host returns that host's rows and every subdomain's (`BrowserCookies.session`), each as a `BrowserCookies.Cookie` with its domain, host-only flag (a store row without the leading dot), path and Secure flag. A provider that keeps cookies by name saves them as one `name=value` header, as before. A **whole session** (`wholeSession`) is saved as an [`ImportedSession`](../../Sources/Pulse/Auth/ImportedSession.swift): one line of JSON holding every cookie kept, with its scope, and the browser it was read from. The fetch builds the header for each request's URL (`ImportedSession.header(for:)`) with only the cookies RFC 6265 §5.4 sends there — the host domain-matches (exactly, for a host-only cookie; an IP address only itself), the path path-matches, Secure only over HTTPS, longer paths first — so a cookie another subdomain set is never sent to the API host. The credential field shows the cookies as a header (`ImportedSession.shown`). A pasted header has no scope and is sent whole, as is a whole session saved before the scope was kept, which cannot be told from a pasted one; reading it again in Settings saves it with its scope. A saved value that starts with `{` and does not read as an `ImportedSession` is sent nowhere.
+
 ### Shared unavailability copy names no provider
 
-Shared `ProviderUsage.Unavailability` cases (`.apiKeyMissing`, `.apiKeyRefused`, `.signedOut`, `.unreachable`, …) stay generic; they once all said “Codex”, even for Claude Code. Provider-specific cases exist only where the *remedy* names a tool (`claudeLoginExpired`, `cursorSignInRequired`, `grokBotNotIncluded`, …); a Grok Bot primary may name Cursor, where its credential comes from. OpenCode Go uses `.apiKeyRefused`; there is no `.openCodeKeyRefused`.
+Shared `ProviderUsage.Unavailability` cases (`.apiKeyMissing`, `.apiKeyRefused`, `.signedOut`, `.unreachable`, …) stay generic; they once all said “Codex”, even for Claude Code. Provider-specific cases exist only where the *remedy* names a tool (`claudeLoginExpired`, `cursorSignInRequired`, `grokBotNotIncluded`, …); a Grok Bot primary may name Cursor when borrowing the editor's saved login (`.cursorLoginExpired`, `.cursorKeyRefused`), or report `.notSignedIn` / `.signedOut` for Settings web login. OpenCode Go uses `.apiKeyRefused`; there is no `.openCodeKeyRefused`.
 
 ### Disabled providers are not fetched
 
@@ -156,7 +168,7 @@ A switched-off provider is not on the refresh pass, and its Settings pane does n
 
 Chooser, legacy restoration, offer-once and empty rail: [`../architecture.md`](../architecture.md#provider-choice-before-monitoring). `ProviderDiscovery.swift` only checks that named files, directories or app bundles exist — it opens no database, key file, browser storage or Keychain — so OpenCode Go, mainland GLM and Command Code count as **detected even with empty or unreadable files**. Detection is a hint, never enables a ring; every provider starts unchecked in the chooser.
 
-`ProviderAccess.swift` writes the descriptions shown before selection and above a disabled provider's controls. Each names what will be read: Claude its CLI Keychain/file access and the desktop cookie-store grant; Codex its auth file and helper; Kiro its ACP helper (credentials stay in Kiro); Cursor and Grok Bot Cursor's local database; Grok its auth file; Devin Chromium web storage and the saved desktop plan (no Keychain prompt); Ollama, Xiaomi, Qoder and StepFun browser-session import, which can ask for browser Keychain access; key providers the entered key, plus local fallbacks for OpenCode, Zhipu and Command Code; Copilot its Settings login; Volcengine arkcli / access keys; Antigravity the local server, its connection token and the `agy` CLI.
+`ProviderAccess.swift` writes the descriptions shown before selection and above a disabled provider's controls. Each names what will be read: Claude its CLI Keychain/file access and the desktop cookie-store grant; Codex its auth file and helper; Kiro its ACP helper (credentials stay in Kiro); Cursor Cursor's local database; Grok Bot the Cursor login connected in Settings or Cursor's local database; Grok its auth file; Devin Chromium web storage and the saved desktop plan (no Keychain prompt); Ollama, Xiaomi, Qoder and StepFun browser-session import, which can ask for browser Keychain access; key providers the entered key, plus local fallbacks for OpenCode, Zhipu and Command Code; Copilot its Settings login; Volcengine arkcli / access keys; Antigravity the local server, its connection token and the `agy` CLI.
 
 ### Seeded state is not “Loading…”
 
@@ -170,16 +182,29 @@ Shared rules: [`../refresh-and-data.md`](../refresh-and-data.md#cache). Never pa
 
 - `usesAPIKey` — Settings draws a paste field. Profiled: any credential but `.localLogin`. Hand-written: OpenCode Go, Kimi Code, Ollama Cloud, Z.ai, GLM Coding Plan, MiniMax, Volcengine, Command Code, DeepSeek, Devin, Xiaomi Coding Plan, sub2api, New API, V2EX, Qoder, StepFun. Optional for Volcengine, Command Code and Devin (each has a route needing nothing pasted); Devin's holds `token org`, whitespace-separated, for readers without a Chromium browser ([devin.md](devin.md)). For Ollama, Xiaomi, Qoder and StepFun the value is a **session cookie** (`usesSessionCookie`), never labelled an API key.
 - `keepsOwnCredential` — something is stored in `keys.dat`: the paste providers **plus Copilot**. Reading `usesAPIKey` here once left a signed-in Copilot asking to sign in again: the token was saved and never loaded.
-- Extra-account OAuth and Cursor web logins live in `accounts.dat` ([authentication.md](authentication.md)).
+- Extra-account OAuth logins, Cursor web logins (primary and added Grok Bot) and JetBrains AI's JetBrains account login live in `accounts.dat` ([authentication.md](authentication.md)).
 
 Keys are read once per launch, not per refresh (`UsageStore.loadAPIKeys`).
 
 ### Source choice
 
-Claude Code, Codex, Volcengine, Devin and Antigravity have `hasSourceChoice`, for primary accounts only (added accounts use their endpoint credential). `.automatic` is the default and each service owns its fallback, including Volcengine's preference for configured keys ([volcengine.md](volcengine.md)). A pinned route *reports* its failure instead of answering from elsewhere. **Every provider with more than one route offers the choice**, automatic by default. Antigravity's are *Automatic* (language server, then CLI), *CLI* (`.tooling`, the `agy` CLI) and *Desktop app* (`.desktopApp`, the editor's language server); it has no endpoint, so `.endpoint` is not offered (`UsageSource.options(for:)`, `title(for:)`).
+**Every provider with more than one route offers the choice** (`hasSourceChoice` is `UsageSource.options(for:).count > 1`), for primary accounts only (added accounts use their endpoint credential). Sixteen do. Claude Code, Codex, Volcengine, Devin and Antigravity have the CLI routes below. Ten more used to choose in code and have offered the same picker since 2026-12-02, and WorkBuddy since its desktop-app route (#135):
+
+| Provider | Options after *Automatic* | *Automatic* (the order they always took) |
+|---|---|---|
+| OpenCode Go, DeepSeek | *API key* (`.apiKey`; OpenCode Go: or the key OpenCode saved), *Browser session* (`.browserSession`, the console) | the key, then the console where the key could not answer |
+| Open Design | *Browser session*, *Desktop app* (`.desktopApp`, the app's `~/.amr` login) | the session, then the app's login when the session is refused |
+| WorkBuddy | *Desktop app* (`.desktopApp`, the running app over its local channel), *Browser session* | the app while it runs and is signed in, else the session ([workbuddy.md](workbuddy.md)) |
+| JetBrains AI | *IDE's saved quota* (`.desktopApp`), *JetBrains account* (`.pulseSignIn`) | a current file, else JetBrains when signed in |
+| GLM Coding, Command Code, Codebuff, Hugging Face, Kilo Code | *API key*, *Saved login* (`.savedLogin`; GLM: the key file a GLM tool wrote) | the pasted key, else the saved login |
+| Grok Bot | *Cursor account* (`.pulseSignIn`), *Cursor editor's login* (`.savedLogin`) | Pulse's sign-in, else the editor's login |
+
+Pinned, a route is asked alone and a missing credential is its own reason: `.apiKeyMissing`, `.sessionMissing`, `.localLoginMissing`, `.notSignedIn`, or `.localAppNotRunning` for an app that is asked and closed (its remedy opens the app by the provider's name). Hand-written services take `fetch(source:)`; profiled ones read `ProfileContext.source` (`pastedForRoute`, `allowsSavedLogin`, `missingCredential`). `UsageRouteChoiceTests`.
+
+Every other provider states its one route in the same row (`Provider.statedRoute`): its `soleRoute` where it has one, else *GitHub account* (Copilot), *API key and address* (a gateway), *Browser session* or *API key* by credential. Only extensions have no row; their pane names the program. `.automatic` is the default and each service owns its fallback, including Volcengine's preference for configured keys ([volcengine.md](volcengine.md)). A pinned route *reports* its failure instead of answering from elsewhere. **Every provider with more than one route offers the choice**, automatic by default. Antigravity's are *Automatic* (language server, then CLI), *CLI* (`.tooling`, the `agy` CLI) and *Desktop app* (`.desktopApp`, the editor's language server); it has no endpoint, so `.endpoint` is not offered (`UsageSource.options(for:)`, `title(for:)`).
 
 - For Claude, `.desktopApp` is offered only on the **primary** Claude Code account; an added account must not be offered a route `fetchAdded` ignores. Likewise an added Grok account gets no CLI-login row: `fetchAdded` never touches `~/.grok/auth.json`.
-- `Provider.soleRoute` is an exhaustive switch (as a ternary it once made Grok's pane read “Antigravity's language server”); nil draws no row. For Grok Bot it names **Cursor's** login, whose bill it is.
+- `Provider.soleRoute` is an exhaustive switch (as a ternary it once made Grok's pane read “Antigravity's language server”); where it is nil, `statedRoute` names the route by its credential. Copilot, Grok Bot and JetBrains AI draw their own sign-in rows under the route row.
 
 ### Diagnostic route checks and repair
 
@@ -191,7 +216,9 @@ Claude's automatic route keeps an endpoint failure when a status-line capture an
 
 ### Extra accounts
 
-`supportsMultipleAccounts` is **Claude Code, Codex, Grok and Grok Bot**. Not Cursor: its usage is read from the editor's stored login, and a second account has no editor behind it (Grok Bot needs only the token). See [authentication.md](authentication.md), [`MonitoredAccount.swift`](../../Sources/Pulse/Usage/MonitoredAccount.swift).
+`supportsMultipleAccounts` is **Claude Code, Codex, Grok, Grok Bot, sub2api and New API**. Not Cursor: its usage is read from the editor's stored login, and a second account has no editor behind it (Grok Bot needs only the token). See [authentication.md](authentication.md), [`MonitoredAccount.swift`](../../Sources/Pulse/Usage/MonitoredAccount.swift).
+
+The first four are signed in to: Pulse holds each added account's login in `accounts.dat` and reads it through `fetchAdded`. **sub2api and New API are typed in** (`addsAccountsByAddress`, #125): an added account is another deployment, with its own address (`serverAddresses`, keyed by account id), its own key (`keys.dat` under the account's slot, so the entry is the account id — `AppSettings.keySlot(for:)`) and its own name, read by the same service as the first account. Settings adds one without opening any page; removing it deletes the key first and refuses to go on if that fails (`removeGatewayAccount`), then clears every per-account setting and the kept reading.
 
 A provider's first account id is its raw value, so stored preferences and cache files survive the upgrade; making an upgrade look like a fresh install has already cost a release.
 
@@ -200,7 +227,7 @@ A provider's first account id is its raw value, so stored preferences and cache 
 Shared counting, cache filename, burn rate and estimate: [`../refresh-and-data.md`](../refresh-and-data.md).
 
 - `keepsLocalTranscripts` — Claude Code and Codex; gates the money estimate. OpenCode keeps sessions (`opencode stats`) in its own store, not the JSONL the ledger reads, so it is false.
-- `supportsLocalActivity` — gates the activity mark. Also Kiro (Desktop/CLI/ACP session records) and ZCode (Desktop/native/ACP turn telemetry, attributed only when its endpoint identifies Zhipu or z.ai): lifecycle state without ledger token buckets.
+- `supportsLocalActivity` — gates the activity mark. Also Kiro (Desktop/CLI/ACP session records), Command Code (its session files), Antigravity (each conversation database's newest step) and ZCode (Desktop/native/ACP turn telemetry, attributed only when its endpoint identifies Zhipu or z.ai): lifecycle state without ledger token buckets.
 - `providesHistory` — wider, and exactly `cardHistory != nil`: Z.ai and Zhipu from account statistics ([zai.md](zai.md)); OpenCode Go and DeepSeek from their consoles once a console sign-in is kept ([opencode-go.md](opencode-go.md), [deepseek.md](deepseek.md#the-console-usage-history-and-a-balance-without-a-key)); every provider whose mark a Token spend agent borrows (MiniMax Code for MiniMax, the Kimi CLI for Kimi Code, OpenCode's store before its console sign-in, and the rest listed in [../ui/panel-geometry.md](../ui/panel-geometry.md#detailed-card)), read only with Token spend on. Unsupported values are omitted, not zeroed.
 
 Token-field differences (cache excluded vs included; per-turn vs running total): [claude-code.md](claude-code.md), [codex.md](codex.md).
@@ -211,6 +238,7 @@ A provider with a status page Pulse can read gets a **Service status** group in 
 
 - **A page is a feed and two rules.** The feed (`StatusFeed`) is the company's and is read once per check for every provider on it — Cursor and Grok Bot, Kimi Code and Moonshot, Codex and the OpenAI Platform. `shows` picks the provider's rows: by id where the page has stable ids, by group where rows come and go (Kimi Code's, a row per model), never other companies' rows a page mirrors (Factory's Models, Kilo's Service Provider, Amp's suppliers, JetBrains' AI Providers, Windsurf's Netlify). `notifies` narrows that to what the account runs on — the API or the agent, not the marketing site.
 - **Bars only where the page publishes days.** Statuspage's uptime showcase, incident.io's impacts, Flashcat's payload, Better Stack's history, UptimeRobot's ratios and Google Cloud's incidents give days; OpenCode's are its page's: the last seven days in 56 three-hour slots aligned to UTC, at its proportions (seven wide, two apart) and in its colours, the feed's two and a half days of history filling the newest, labelled "7 days ago" to "Now" (`Day.hours`); Instatus, Upptime, Gatus, DeepInfra and IBM publish none Pulse can read, so those rows are the state now and no bars — never ninety green days nobody recorded. Zoom's page draws no bars for any row, and Cloudflare's answers the showcase with a 404. The uptime figure is the page's own, and left out where the page leaves it out (incident.io's `chart_only`).
+- **Folded by default** (2026-12-03, the user's call). The group is one row, **Current status**, with the worst state among the provider's rows in the page's colour; clicking it opens the rows, their days and the page's **Refresh** and **Open**. A page that can't be read is not folded: it says so, with the page's buttons under it. The README's picture draws it open (`expanded: true`).
 - **Refresh, and why it failed.** The pane reads on opening, every five minutes while open, and on **Refresh** (beside **Open**; the rows shown stay until the answer comes). A read that fails says why under "Couldn't read the status page.": the HTTP status or the network error of the request that failed, or that the page answered without anything Pulse reads for the provider (`ResponseLog.capturing`, `ResponseLog.failure`).
 - **Found, not guessed** (2026-10-15): every address is the provider's own or the one its `status.` address redirects to, and every page was read with the request Pulse makes. A row that disappears makes the pane say it couldn't read the page rather than show nothing.
 
@@ -267,10 +295,14 @@ A provider with a status page Pulse can read gets a **Service status** group in 
 
 **New providers are profiled.** Write a `ProviderProfile` in its own file, `Sources/Pulse/Providers/Profiled/<Name>UsageService.swift`, carrying name, icon, credential kind, access sentence, key subtitle, route, balance and pacing flags, colour, setup slug, discovery hints and fetch. Add the case to `Provider` and one line to `Provider.profile` in `Profiled/ProfiledProviders.swift` — nothing else. Every case-by-case switch switches over `Provider.HandWrittenProvider` via `provider.handWritten` (nil for a profiled provider, whose answer then comes from the switch's `guard`/`else`), so a profiled case has no arm to add. `UsageStore` asks every primary account, profiled or not, side by side in one task group. Reference: [`Profiled/ClinePassUsageService.swift`](../../Sources/Pulse/Providers/Profiled/ClinePassUsageService.swift).
 
-- **Credential kinds** are those the app already draws and guards: `.apiKey(optional:)`, `.sessionCookie(host:cookies:)` (read on request, kept to the named cookies), `.browserStorage(origin:keys:)` (a Chromium `localStorage` sign-in, kept to the named keys), `.keyAndAddress` (self-hosted; the key goes only to that address), `.localLogin` (a login the provider's own tool saved, read-only). Another kind is a shared change, not a profile field.
-- **Failures** come from `ProfileHTTP`, so 401/403, 429 and 5xx mean the same for every provider. Use the provider-neutral reasons `sessionMissing`, `sessionExpired`, `localLoginMissing`, `localLoginExpired`, `localAppMissing` and `noPlan`, alongside the key, network and reply reasons.
+- **Credential kinds** are those the app already draws and guards: `.apiKey(optional:)`, `.sessionCookie(host:cookies:)` (read on request, kept to the named cookies, or with `ProviderProfile.wholeSession` to every cookie but the analytics ones, for a session cookie nobody has named), `.browserStorage(origin:keys:)` (a Chromium `localStorage` sign-in, kept to the named keys), `.keyAndAddress` (self-hosted; the key goes only to that address), `.localLogin` (a login the provider's own tool saved, read-only). Another kind is a shared change, not a profile field.
+- **Sites.** A service that runs the same dashboard on more than one host, each its own sign-in, lists them in `sites` (`ProviderProfile.Site`: id, name, the host cookies are read from, where to sign in, the cookies kept). Settings draws a **Site** picker (`ProfileSiteRow`) when there are two or more, keeps the choice in `AppSettings.profileSites` by provider, keeps one session per site (`Site.keySlot`, through `AppSettings.keySlot(for:)`; the provider's own entry is never read) and on a change drops the kept reading (`UsageStore.sites`); the fetch gets the chosen one as `ProfileContext.site` and sends the session only there. Helmcode is the first.
+- **Browser User-Agent.** For a service that refuses a session under any User-Agent but its browser's, `sendsBrowserUserAgent` hands the fetch `ProfileContext.sessionBrowser`: the browser an `ImportedSession` was read from, else (a pasted session, or one saved before the browser was kept) the account's chosen browser, else the default. `BrowserUserAgent` rebuilds that browser's User-Agent from the installed version. WorkBuddy is the first.
+- **Reply headers.** `ProfileHTTP.reply` keeps the reply's header fields (`Reply.header(_:)`, any case), for a service that names something only there. SiliconFlow (China) is the first: its billing page names the account in `x-subject-id`.
+- **Failures** come from `ProfileHTTP`, so 401/403, 429 and 5xx mean the same for every provider. Use the provider-neutral reasons `sessionMissing`, `sessionExpired`, `localLoginMissing`, `localLoginExpired`, `localAppMissing`, `localAppClosed` (the provider asks its running app, which is closed, and has no session to ask without it; `ProviderProfile.asksItsApp`), `localAppNotRunning` (the route is pinned to that app, and it is closed), `localQuotaUnsaved` (the app's file is there but holds no figures, as opposed to `noLimitsReported`, a quota without a size) and `noPlan`, alongside the key, network and reply reasons.
 - **Usage page.** If the provider has a page where a person views their own usage or billing, add one line to the table in `Providers/UsagePages.swift`; the menu bar's account tab links to it. A page only — not an API endpoint or a `Referer` — and none rather than a guess.
 - **Lengths** a reply states go through `UsageWindow.length(_:unitSeconds:)`, never a bare multiplication: a count near `Int.max` decodes fine and an unchecked `*` traps, ending the app (Kimi, Z.ai, LiteLLM and JetBrains did; `DurationOverflowTests`). An unstated length — a month, a weekly limit with only a reset — is `reportsLength: false`.
+- **Whole-bucket expiry**: opt into `expiresWholeBuckets` only when a full-remainder `nextExpiry` with no grouped `lots` gives the whole window's invalidation time. The shared cache then drops it at that time. Leave it off for pooled balances whose expiry describes only the earliest batch; see [cache rules](../refresh-and-data.md#cache).
 - **Figures**: stated by the service, or a used amount over a limit the service states. Money left is `creditBalance` + `creditRemaining`. Spend with no limit and no balance has no place on screen yet, so it is left out.
 
 **Hand-written providers** — the twenty-four written before profiles, plus `.pulseExtension` — are `Provider.HandWrittenProvider` and answer every switch themselves. A new one needs:
@@ -279,6 +311,6 @@ A provider with a status page Pulse can read gets a **Service status** group in 
 - A case in `Provider.HandWrittenProvider` itself (`UsageProvider.swift`).
 - An SVG in `Sources/Pulse/Resources/`, and a service returning `ProviderUsage`.
 - Branches in `UsageStore` refresh and `fetchAdded` if relevant. `AgentActivity` and `UsageLedger` return optional roots, so an agent with no transcripts opts out there.
-- This directory updated in the same patch, and a user setup page in [`../setup/`](../setup/) under the slug `ConnectionRemedy.helpURL` gives it — the in-app **Setup help** link opens that page.
+- This directory updated in the same patch, and a user setup page in [`../setup/`](../setup/) under the slug `ConnectionRemedy.helpURL` gives it, listed in that folder's README — the in-app **Setup help** link opens that page.
 
 Do not document how to obtain someone else's auth tokens in issues or the repo. Do not paste session cookies, keys or page HTML into pull requests.

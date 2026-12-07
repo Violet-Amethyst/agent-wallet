@@ -1,16 +1,14 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 import Observation
+import SQLite3
 
 /// Whether a supported local agent is working, read from the lifecycle records
 /// its CLI writes as it goes.
 ///
-/// The obvious approach — "written to in the last N seconds" — is wrong in
-/// both directions at once, and no value of N fixes it. A turn that is running
-/// a slow tool writes nothing for minutes, so a short N stops the spinner
-/// while the agent is still busy; a finished turn goes on spinning for the
-/// rest of N. What is actually wanted is *is this turn still in flight*, and
-/// the supported agents happen to say so outright:
+/// "Written to in the last N seconds" is wrong for every N: a slow tool writes
+/// nothing for minutes, and a finished turn would spin for the rest of N. The
+/// supported agents say outright whether a turn is still in flight:
 ///
 /// - Claude Code stamps every assistant record with a `stop_reason`.
 ///   `tool_use` means it is handing off to a tool and will be back; `end_turn`
@@ -24,34 +22,58 @@ import Observation
 ///   same lifecycle with Prompt, ToolResults and AssistantMessage records.
 /// - ZCode Desktop, its TUI and `zcode-acp` share turn lifecycle telemetry,
 ///   including a stable turn id when several turns overlap.
+/// - Command Code's CLI and desktop app append each message as it completes:
+///   a `user` message (a prompt, or tool results coming back) leaves the move
+///   with the model, an `assistant` message holding `tool_use` hands it to a
+///   tool, and one without ends the turn.
+/// - Antigravity's `agy` CLI and its desktop app each keep one SQLite
+///   database per conversation, in sibling folders, and every step in it
+///   carries a status: generating, running, done. A turn always ends on a
+///   finished model response; any other finished step leaves the move with
+///   the model.
 ///
-/// So only the tail of the newest transcripts is read, and the answer is exact
-/// rather than a guess with a timer attached.
-///
-/// A timer is still needed for one case — a session that *died* mid-turn, from
-/// a force quit, a crash, or a lid closed — because the transcript's last word
-/// then claims a turn that will never finish. What that timer is worth
-/// depends on what the turn was waiting for, which is why `Wait` exists.
+/// A timer is still needed for a session that *died* mid-turn (force quit,
+/// crash, lid closed), whose last record claims a turn that will never finish.
+/// How long that claim may stand depends on what the turn waits for: `Wait`.
 enum AgentActivity {
     struct State: Sendable, Equatable {
         var lastWrite: Date?
         var isWorking: Bool
+        /// Codex only: the newest model call long enough to time. See `Step`.
+        var lastStep: Step? = nil
     }
 
-    /// What a turn in flight is waiting for, which is what decides how long
-    /// its claim to be working may outlive the record that made it. A single
-    /// timeout cannot serve both: it has to be long enough for the slowest
-    /// tool, and that is far longer than a dead session should go on spinning.
+    /// One Codex model call: how many tokens it wrote and how long it took
+    /// (#126).
     ///
-    /// Measured over this machine's own transcripts, 3,110 turns of one and
-    /// 2,783 of the other:
+    /// Codex writes only a `token_usage_record` as a call ends, so this is the
+    /// last call's speed, not the running one's. Timed from the record that
+    /// handed the model its move (a tool's result, a prompt, `task_started`),
+    /// so time to first token is included and a short call reads slow: only
+    /// calls of `minimumTokens` or more count. A `finishedAt` that stops moving
+    /// while the ring still turns is a Codex that has stopped answering.
+    struct Step: Sendable, Equatable {
+        let outputTokens: Int
+        let duration: TimeInterval
+        let finishedAt: Date
+
+        var tokensPerSecond: Double { Double(outputTokens) / duration }
+
+        static let minimumTokens = 200
+        /// Past this the card drops the line.
+        static let staleAfter: TimeInterval = 60 * 60
+    }
+
+    /// What a turn in flight is waiting for, which decides how long its claim
+    /// to be working may outlive the record that made it. One timeout long
+    /// enough for the slowest tool is far too long for a dead session.
     ///
-    /// - **the model's move** — median 7s, 99% inside 70s, 10 of 3,110 over
-    ///   two minutes. So a turn that has been the model's move for a minute
-    ///   and a half is a session that ended without saying so.
-    /// - **a tool** — median 2s, but shells, builds and test runs write
-    ///   nothing while they run and the longest here was 15 minutes. This is
-    ///   the case the old single timeout was sized for, and it keeps it.
+    /// Measured over the maintainer's transcripts (3,110 and 2,783 turns):
+    ///
+    /// - **the model's move**: median 7s, 99% inside 70s, 10 of 3,110 over
+    ///   two minutes; a minute and a half means the session ended silently.
+    /// - **a tool**: median 2s, but shells, builds and tests write nothing
+    ///   while they run, and the longest seen was 15 minutes.
     enum Wait: Equatable, Sendable {
         case tool
         case model
@@ -78,6 +100,13 @@ enum AgentActivity {
         return states(for: providers, now: now, home: home, cache: &cache)
     }
 
+    static func states(
+        for providers: Set<Provider>, now: Date, home: URL, cache: inout Cache
+    ) -> [Provider: State] {
+        var discovery = Discovery(watching: false)
+        return states(for: providers, now: now, home: home, cache: &cache, discovery: &discovery)
+    }
+
     /// Only parsed lifecycle facts are cached. Grace is reevaluated on every
     /// sample, even when no bytes changed. No transcript contents are retained.
     struct Cache: Sendable {
@@ -87,11 +116,21 @@ enum AgentActivity {
             if let saved = readings[file.url], saved.file == file, saved.provider == provider {
                 return saved.reading
             }
+            if provider == .antigravity {
+                // A database, not a log: its newest step is the whole answer.
+                guard let verdict = antigravityVerdict(for: file.url) else {
+                    readings[file.url] = nil
+                    return Reading(lastWrite: file.modified, verdict: .unknown)
+                }
+                if !Task.isCancelled { readings[file.url] = (file, provider, Reading(lastWrite: file.modified, verdict: verdict)) }
+                return Reading(lastWrite: file.modified, verdict: verdict)
+            }
             let isZcode = provider == .zai || provider == .glmCoding
             let lines = tail(of: file.url, limit: isZcode ? 2 * 1024 * 1024 : 128 * 1024)
             let reading = isZcode
                 ? zcodeReading(in: lines, modified: file.modified)
-                : Reading(lastWrite: file.modified, verdict: verdict(in: lines, provider: provider))
+                : Reading(lastWrite: file.modified, verdict: verdict(in: lines, provider: provider),
+                          step: provider == .codex ? codexStep(in: lines) : nil)
             // Empty/unreadable tails and cancelled reads must be retried.
             if !lines.isEmpty, !Task.isCancelled {
                 readings[file.url] = (file, provider, reading)
@@ -103,23 +142,72 @@ enum AgentActivity {
     }
 
     actor Reader {
+        private let home: URL
         private var cache = Cache()
+        private var discovery = Discovery(watching: false)
+        private var events: TranscriptEvents?
+        /// Roots a stream could not be made for; not retried until they change.
+        private var unwatchable: [String]?
+        /// The monitor's generations: the newest that has read, and the newest
+        /// that has stopped. `stop()` and the next start's first read are
+        /// separate tasks and may arrive in either order.
+        private var readThrough = -1
+        private var stoppedThrough = -1
 
-        func states(for providers: Set<Provider>) -> [Provider: State] {
-            AgentActivity.states(for: providers, now: Date(),
-                                 home: URL(fileURLWithPath: NSHomeDirectory()), cache: &cache)
+        init(home: URL = URL(fileURLWithPath: NSHomeDirectory())) { self.home = home }
+
+        /// Read by the tests.
+        var isWatching: Bool { events != nil }
+
+        func states(for providers: Set<Provider>, generation: Int) -> [Provider: State] {
+            // A read the monitor has already stopped must not open a stream
+            // that nothing would close, nor an older one rebuild it for roots
+            // the newer read has replaced.
+            guard generation > stoppedThrough, generation >= readThrough else { return [:] }
+            readThrough = max(readThrough, generation)
+            // Only roots that exist: FSEvents cannot be trusted to report a
+            // folder created after the stream, and a root appearing changes
+            // this list, which starts a new stream and a walk.
+            let roots = providers.filter(\.supportsLocalActivity)
+                .flatMap { AgentActivity.roots(for: $0, home: home) }
+                .map(\.path)
+                .filter { FileManager.default.fileExists(atPath: $0) }
+                .sorted()
+            if events?.roots != roots, unwatchable != roots {
+                events = TranscriptEvents(roots: roots)
+                unwatchable = events == nil ? roots : nil
+                discovery = Discovery(watching: events != nil)
+            }
+            if let events { discovery.receive(events.take()) }
+            let states = AgentActivity.states(for: providers, now: Date(), home: home,
+                                              cache: &cache, discovery: &discovery)
+            // The batch this pass took may not have reached every provider.
+            if Task.isCancelled { discovery.forget() }
+            return states
+        }
+
+        /// The monitor stopped: nothing shows the mark, so nothing is watched.
+        /// A stop older than a read that already began the next observation
+        /// leaves that observation alone.
+        func stop(generation: Int) {
+            stoppedThrough = max(stoppedThrough, generation)
+            guard readThrough <= generation else { return }
+            events = nil
+            unwatchable = nil
+            discovery = Discovery(watching: false)
         }
     }
 
     static func states(
-        for providers: Set<Provider>, now: Date, home: URL, cache: inout Cache
+        for providers: Set<Provider>, now: Date, home: URL, cache: inout Cache, discovery: inout Discovery
     ) -> [Provider: State] {
         var states: [Provider: State] = [:]
         var retained: Set<URL> = []
+        let written = discovery.take()
 
         for provider in providers where provider.supportsLocalActivity {
             guard !Task.isCancelled else { break }
-            let files = transcripts(for: provider, home: home, now: now)
+            let files = discovery.transcripts(for: provider, home: home, now: now, written: written)
             var lastWrite = files.newest?.modified
             if let newest = files.newest, provider == .zai || provider == .glmCoding {
                 retained.insert(newest.url)
@@ -127,29 +215,37 @@ enum AgentActivity {
             }
             var state = State(lastWrite: lastWrite, isWorking: false)
 
-            // Any live session counts: two terminals can be running at once,
-            // and the newest file is not necessarily the busy one. The filter
-            // is the longest grace any verdict can claim, so nothing older is
-            // worth opening.
-            // Kept whether or not this pass reaches them: the loop stops at
-            // the first busy session, and a file behind it is no less recent.
+            // Every file written within the hour the card shows a step for,
+            // plus the newest however old: a Codex that stopped answering has
+            // no recent file, which is when its last call is worth showing.
+            // Not the five-minute `recent` set, or the step vanished at five
+            // minutes whenever a newer session held no timeable call.
+            if provider == .codex {
+                let candidates = files.lastHour + [files.newest].compactMap { $0 }
+                retained.formUnion(candidates.map(\.url))
+                state.lastStep = candidates
+                    .compactMap { cache.read($0, provider: provider).step }
+                    .max { $0.finishedAt < $1.finishedAt }
+            }
+
+            // Any live session counts: two terminals can run at once, and the
+            // newest file is not necessarily the busy one. All are retained,
+            // though the loop stops at the first busy session.
             retained.formUnion(files.recent.map(\.url))
             for file in files.recent {
                 guard !Task.isCancelled else { break }
                 switch cache.read(file, provider: provider).verdict {
                 case .working(let wait, let at):
-                    // Timed from the record's *own* stamp, not the file's.
-                    // Claude Code goes on writing bookkeeping into a transcript
-                    // long after the turn it belongs to ended — titles, modes,
-                    // background monitors — so a file's modification date says
-                    // when something last touched it, not when the agent last
-                    // did anything. Timing the grace off that let a session
-                    // that died mid-turn look freshly written for ever, and the
-                    // ring turned for as long as the file kept being poked.
+                    // Timed from the record's own stamp, not the file's: Claude
+                    // Code keeps writing bookkeeping (titles, modes, background
+                    // monitors) long after a turn ends, which kept a session
+                    // that died mid-turn spinning for as long as it was poked.
                     state.isWorking = now.timeIntervalSince(at ?? file.modified) <= wait.grace
                 case .finished:
                     continue
                 case .unknown:
+                    // A database that cannot be read is not a fresh log line.
+                    guard provider != .antigravity else { continue }
                     state.isWorking = now.timeIntervalSince(file.modified) <= unknownFormatWindow
                 }
                 if state.isWorking { break }
@@ -159,23 +255,18 @@ enum AgentActivity {
         }
 
         // A cancelled pass only reached some providers; pruning by it would
-        // drop every tail it never got to — a 2 MB Z.ai one among them — and
-        // the next pass would read them all again.
+        // drop every tail it never got to (a 2 MB Z.ai one among them).
         if !Task.isCancelled {
             cache.readings = cache.readings.filter { retained.contains($0.key) }
         }
         return states
     }
 
-    // MARK: - Reading the tail
-
-    /// Internal rather than private so the rule can be driven directly against
-    /// real and synthetic transcripts — it is the whole feature, and "the
-    /// spinner looked right for a moment" is not a check.
+    /// Internal so tests can drive the rule against real and synthetic
+    /// transcripts.
     enum Verdict: Equatable, Sendable {
-        /// A turn is in flight, waiting on `wait`, as of the moment the record
-        /// that says so was written. That stamp is nil only for a record which
-        /// carries none, which in practice means a format we half-recognise.
+        /// A turn is in flight as of the record's own stamp; nil when the
+        /// record carries none.
         case working(Wait, at: Date?)
         case finished
         case unknown
@@ -197,8 +288,6 @@ enum AgentActivity {
             guard !Task.isCancelled else { return .unknown }
             guard let record = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { continue }
 
-            // None of the profiled providers leaves transcripts Pulse reads,
-            // so nothing ever gets this far for one of them either.
             guard let written = provider.handWritten else { return .finished }
             switch written {
             case .claudeCode:
@@ -206,31 +295,28 @@ enum AgentActivity {
                 case "assistant":
                     let stop = (record["message"] as? [String: Any])?["stop_reason"] as? String
                     guard let stop else {
-                        // No stop reason at all is what a subagent's records
-                        // look like: they are written into the same transcript
-                        // inline, and one of them is the file's last word
-                        // whenever a background agent outlives the turn that
-                        // started it. Counting that as a turn still streaming
-                        // gave it the full tool grace — five minutes of ring
-                        // for an agent that had already answered.
+                        // No stop reason is a subagent's record, written inline
+                        // and the file's last word whenever a background agent
+                        // outlives its turn. The tool grace gave it five
+                        // minutes of ring after it had already answered.
                         return .working(.model, at: stamp(of: record))
                     }
                     return stop == "tool_use"
                         ? .working(.tool, at: stamp(of: record))
                         : .finished
                 case "user":
-                    // Pressing escape ends the turn and says so in the record
-                    // it leaves behind. Read as an ordinary prompt it means the
-                    // exact opposite — that the model is about to answer — so
-                    // the ring went on turning after every interrupt for as
-                    // long as the timeout allowed.
+                    // Escape leaves a user record too; read as a prompt it
+                    // kept the ring turning after every interrupt.
                     if isInterruption(record) { return .finished }
-                    // Otherwise a prompt, or a tool's result coming back: both
-                    // leave the next move with the model.
+                    // A command run in Claude Code itself (`/compact`,
+                    // `/autocompact`, `!ls`) and the summary a compaction
+                    // leaves are user records no model answers.
+                    if isLocalCommand(record) || record["isCompactSummary"] as? Bool == true { return .finished }
                     return .working(.model, at: stamp(of: record))
+                case "system" where record["subtype"] as? String == "local_command":
+                    // The output of such a command, written once it has run.
+                    return .finished
                 default:
-                    // Bookkeeping records (queued operations, attachments, the
-                    // window title) say nothing about the turn.
                     continue
                 }
 
@@ -240,10 +326,8 @@ enum AgentActivity {
                     return .finished
                 case "task_started":
                     return .working(.model, at: stamp(of: record))
-                // Codex writes the call, then the result, as two records. Which
-                // of them the tail ends on is which half of the turn is running
-                // — and they are the only way to tell, since a turn is bounded
-                // by `task_started` alone until it completes.
+                // A call and its result are two records; whichever the tail
+                // ends on says which half of the turn is running.
                 case "function_call", "custom_tool_call", "local_shell_call",
                      "web_search_call", "tool_search_call":
                     return .working(.tool, at: stamp(of: record))
@@ -263,8 +347,7 @@ enum AgentActivity {
                 case "tool_call", "sub_agent_start":
                     return .working(.tool, at: stamp(of: record))
                 case "pending_interaction":
-                    // The turn is open but is waiting for a person, not doing
-                    // work. Do not animate a provider that needs attention.
+                    // Waiting for a person is not work.
                     return .finished
                 default:
                     break
@@ -282,12 +365,33 @@ enum AgentActivity {
                     continue
                 }
 
+            case .commandCode:
+                guard record["type"] as? String == "message",
+                      let message = record["message"] as? [String: Any] else { continue }
+                // Timed from `createdAt`. Tool results carry none, and their
+                // `timestamp` is when the tool was *called*, so those fall
+                // back to the file's modification date.
+                let at = (message["meta"] as? [String: Any])?["createdAt"]
+                    .flatMap { ($0 as? NSNumber)?.doubleValue }
+                    .map { Date(timeIntervalSince1970: $0 / 1000) }
+                switch message["role"] as? String {
+                case "user":
+                    return .working(.model, at: at)
+                case "assistant":
+                    let parts = message["content"] as? [[String: Any]] ?? []
+                    return parts.contains { ($0["type"] as? String) == "tool_use" }
+                        ? .working(.tool, at: at)
+                        : .finished
+                default:
+                    continue
+                }
+
             case .antigravity, .cursor, .openCodeGo, .kimiCode, .ollamaCloud,
              .zai, .glmCoding, .minimax, .copilot, .grok, .grokBot,
-             .volcengine, .commandCode, .deepSeek, .devin, .xiaomiMiMo,
+             .volcengine, .deepSeek, .devin, .xiaomiMiMo,
              .sub2api, .newAPI, .v2ex, .qoder, .stepFun, .openAI, .xai, .pulseExtension:
-                // None of these leaves transcripts Pulse reads, so nothing
-                // ever gets this far.
+                // No line records (Antigravity's are read by
+                // `antigravityVerdict`), so nothing gets this far.
                 return .finished
             }
         }
@@ -295,14 +399,45 @@ enum AgentActivity {
         return .unknown
     }
 
-    /// ZCode's native TUI and `zcode-acp` app-server both write this telemetry
-    /// stream. Turns can overlap, so a completion only settles its own turn;
-    /// the newest other turn may still be working.
     fileprivate struct Reading: Sendable {
         let lastWrite: Date?
         let verdict: Verdict
+        var step: Step? = nil
     }
 
+    /// The newest timeable model call in a Codex tail, read backwards: its
+    /// `token_usage_record`, then the record before it that gave the model
+    /// its move. Two usage records with nothing handed over between them leave
+    /// the later one with no start, so the earlier is tried instead.
+    static func codexStep(in lines: [Data]) -> Step? {
+        var end: (at: Date, tokens: Int)?
+        for line in lines.reversed() {
+            guard !Task.isCancelled else { return nil }
+            guard let record = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+                  let at = stamp(of: record) else { continue }
+            let payload = record["payload"] as? [String: Any]
+            if record["type"] as? String == "token_usage_record" {
+                let tokens = ((payload?["usage"] as? [String: Any])?["output_tokens"] as? NSNumber)?.intValue ?? 0
+                end = tokens >= Step.minimumTokens ? (at, tokens) : nil
+                continue
+            }
+            guard let found = end else { continue }
+            switch payload?["type"] as? String {
+            case "task_started", "user_message", "token_count",
+                 "function_call_output", "custom_tool_call_output", "tool_search_output":
+                let duration = found.at.timeIntervalSince(at)
+                guard duration >= 1 else { end = nil; continue }
+                return Step(outputTokens: found.tokens, duration: duration, finishedAt: found.at)
+            default:
+                continue
+            }
+        }
+        return nil
+    }
+
+    /// ZCode's native TUI and `zcode-acp` app-server both write this telemetry
+    /// stream. Turns can overlap, so a completion only settles its own turn;
+    /// the newest other turn may still be working.
     private static func zcodeReading(in lines: [Data], modified: Date) -> Reading {
         var completed: Set<String> = []
         var latest: [String: (wait: Wait, at: Date?)] = [:]
@@ -340,10 +475,9 @@ enum AgentActivity {
             }
         }
 
-        // A very verbose turn can push its start beyond the bounded tail. A
-        // recent event without a later completion is still exact evidence of
-        // an in-flight turn; a later completion would necessarily be nearer
-        // the end and would have put the id in `completed` above.
+        // A verbose turn can push its start beyond the tail. An event with no
+        // completion after it is still an in-flight turn: the completion
+        // would be nearer the end and already in `completed`.
         if let state = latest
             .filter({ !completed.contains($0.key) })
             .map(\.value)
@@ -351,14 +485,65 @@ enum AgentActivity {
         {
             return Reading(lastWrite: lastWrite, verdict: .working(state.wait, at: state.at))
         }
-        // The same log also receives process heartbeat records while ZCode is
-        // idle. Their fresh file timestamp is not evidence of a working turn.
+        // Idle heartbeats keep the file fresh; that is not a working turn.
         return Reading(lastWrite: lastWrite, verdict: .finished)
     }
 
-    /// Claude Code records an interrupted turn as a user message saying so,
-    /// which is the only thing in the file that marks the difference between a
-    /// turn the user stopped and one about to be answered.
+    /// The newest step of one Antigravity conversation, or nil when the
+    /// database cannot be opened or has no `steps` table.
+    ///
+    /// Not through `AgentSQLite.each`, which reads a failure as "no rows": a
+    /// database caught mid-recovery (`SQLITE_BUSY`) would read as a finished
+    /// turn and stay cached until the next write. A failure is nil, uncached.
+    static func antigravityVerdict(for url: URL) -> Verdict? {
+        let read: Verdict?? = AgentSQLite.read(at: url) { database in
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(database, "SELECT step_type, status FROM steps ORDER BY idx DESC LIMIT 1",
+                                     -1, &statement, nil) == SQLITE_OK,
+                  let prepared = statement
+            else {
+                sqlite3_finalize(statement)
+                return nil
+            }
+            defer { sqlite3_finalize(prepared) }
+            switch sqlite3_step(prepared) {
+            case SQLITE_ROW:
+                return antigravityVerdict(type: Int(sqlite3_column_int64(prepared, 0)),
+                                          status: Int(sqlite3_column_int64(prepared, 1)))
+            case SQLITE_DONE: return .finished
+            default: return nil
+            }
+        }
+        return read ?? nil
+    }
+
+    /// What one step says about the turn, from the `CortexStepStatus` and
+    /// `CortexStepType` numbers in the descriptor `agy` 1.5 ships (names read
+    /// from the binary, the progression observed on 2026-11-17 with an `agy -p`
+    /// run and an Antigravity.app conversation).
+    ///
+    /// - **Pending, generating or queued** (1, 8, 11): the model is producing
+    ///   the step. **Running** (2): a tool is.
+    /// - **Done** (3) on a model response (`PLANNER_RESPONSE`, 15) ends the
+    ///   turn: every turn in the store ends on one. Done on anything else
+    ///   leaves the next move with the model (observed ~10s after a tool).
+    /// - **Waiting** (9) is waiting for a person, which is not work; error,
+    ///   canceled, interrupted and the rest have no reliable successor (a
+    ///   denied tool in print mode ended the run).
+    ///
+    /// No stamp: the step's time is in a protobuf blob, so the grace is timed
+    /// from the database's last write.
+    static func antigravityVerdict(type: Int, status: Int) -> Verdict {
+        switch status {
+        case 1, 8, 11: .working(.model, at: nil)
+        case 2: .working(.tool, at: nil)
+        case 3: type == 15 ? .finished : .working(.model, at: nil)
+        default: .finished
+        }
+    }
+
+    /// Claude Code records an interrupted turn as a user message saying so;
+    /// nothing else tells it from a prompt about to be answered.
     private static func isInterruption(_ record: [String: Any]) -> Bool {
         let content = (record["message"] as? [String: Any])?["content"]
 
@@ -375,12 +560,29 @@ enum AgentActivity {
         return text.contains("[Request interrupted by user")
     }
 
-    /// When the record was written, by its own account. Both CLIs stamp every
-    /// record that means anything; the bookkeeping ones carry no stamp, which
-    /// is part of what marks them out as bookkeeping.
-    ///
-    /// Built per call rather than kept: `ISO8601DateFormatter` is not
-    /// `Sendable`, and this runs at most once per file consulted.
+    /// The output Claude Code writes after a command it ran without the
+    /// model: `/compact`'s "Compacted", a `!` shell command's. The command's
+    /// own record (`<command-name>`) is left alone: a skill's slash command
+    /// looks the same and the model does answer that.
+    private static func isLocalCommand(_ record: [String: Any]) -> Bool {
+        let content = (record["message"] as? [String: Any])?["content"]
+        let text: String
+        switch content {
+        case let plain as String:
+            text = plain
+        case let blocks as [[String: Any]]:
+            text = blocks.compactMap { $0["text"] as? String }.joined(separator: "\n")
+        default:
+            return false
+        }
+        let trimmed = text.drop { $0.isWhitespace }
+        return ["<local-command-stdout>", "<local-command-stderr>", "<bash-stdout>", "<bash-stderr>"]
+            .contains { trimmed.hasPrefix($0) }
+    }
+
+    /// When the record was written, by its own account; bookkeeping records
+    /// carry none. A new formatter per call: `ISO8601DateFormatter` is not
+    /// `Sendable`.
     private static func stamp(of record: [String: Any]) -> Date? {
         guard let text = record["timestamp"] as? String else { return nil }
 
@@ -392,7 +594,6 @@ enum AgentActivity {
         return formatter.date(from: text)
     }
 
-    /// The last stretch of a file, split into whole lines.
     private static func tail(of url: URL, limit: Int = 128 * 1024) -> [Data] {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return [] }
         defer { try? handle.close() }
@@ -404,12 +605,9 @@ enum AgentActivity {
         guard let data = try? handle.readToEnd() else { return [] }
         var lines = Array(LogLines(data: data))
 
-        // The first line is only half a line unless we started at the top.
         if start > 0, !lines.isEmpty { lines.removeFirst() }
         return lines
     }
-
-    // MARK: - Finding the files
 
     fileprivate struct ActivityFile: Equatable, Sendable {
         let url: URL
@@ -417,40 +615,198 @@ enum AgentActivity {
         let size: Int
     }
 
-    /// Discover new/resumed sessions every sample, but retain and sort only the
-    /// recent files. Old history contributes only its newest modification date.
-    private static func transcripts(
-        for provider: Provider, home: URL, now: Date
-    ) -> (newest: ActivityFile?, recent: [ActivityFile]) {
-        guard let root = root(for: provider, home: home) else { return (nil, []) }
+    /// What one walk found for a provider: its newest file however old, and
+    /// every file recent enough for any check here to open. Kept between walks
+    /// and filtered against `now` on each sample, so a kept result still ages.
+    struct Found: Sendable {
+        /// The provider's roots when this was walked. They can change hands
+        /// without the watched paths changing (ZCode's storefront).
+        fileprivate var roots: [String] = []
+        fileprivate var newest: ActivityFile?
+        fileprivate var files: [URL: ActivityFile] = [:]
 
-        guard let walker = FileManager.default.enumerator(
-            at: root,
-            includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else { return (nil, []) }
-
-        var newest: ActivityFile?
-        var recent: [ActivityFile] = []
-        for case let url as URL in walker {
-            guard !Task.isCancelled else { break }
-            guard
-                isActivityFile(url, provider: provider),
-                let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
-                let modified = values.contentModificationDate,
-                let size = values.fileSize, size > 0
-            else { continue }
-
-            let file = ActivityFile(url: url, modified: modified, size: size)
-            if newest == nil || modified > newest!.modified { newest = file }
-            if now.timeIntervalSince(modified) <= Wait.tool.grace { recent.append(file) }
+        /// False when the newest file went back in time: the next newest may
+        /// be a file no event mentions, so only a walk can say.
+        @discardableResult
+        fileprivate mutating func note(_ file: ActivityFile, now: Date) -> Bool {
+            if let newest, newest.url == file.url, file.modified < newest.modified { return false }
+            if newest == nil || file.modified > newest!.modified { newest = file }
+            files[file.url] = now.timeIntervalSince(file.modified) <= max(Wait.tool.grace, Step.staleAfter)
+                ? file : nil
+            return true
         }
 
-        return (newest, recent.sorted { $0.modified > $1.modified })
+        fileprivate func transcripts(
+            for provider: Provider, now: Date
+        ) -> (newest: ActivityFile?, recent: [ActivityFile], lastHour: [ActivityFile]) {
+            let recent = files.values.filter { now.timeIntervalSince($0.modified) <= Wait.tool.grace }
+            let lastHour = provider == .codex
+                ? files.values.filter { now.timeIntervalSince($0.modified) <= Step.staleAfter }
+                : []
+            return (newest, recent.sorted { $0.modified > $1.modified }, lastHour)
+        }
+    }
+
+    /// Discover new/resumed sessions by walking, but retain only the recent
+    /// files. Old history contributes only its newest modification date.
+    private static func walk(for provider: Provider, home: URL, now: Date) -> Found {
+        let roots = roots(for: provider, home: home)
+        var found = Found(roots: roots.map(\.path))
+        for root in roots {
+            guard let walker = FileManager.default.enumerator(
+                at: root,
+                includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey],
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            ) else { continue }
+
+            for case let url as URL in walker {
+                guard !Task.isCancelled else { break }
+                if let file = activityFile(at: url, provider: provider) { found.note(file, now: now) }
+            }
+        }
+        return found
+    }
+
+    /// Shared by the walk and FSEvents paths so the two cannot disagree.
+    fileprivate static func activityFile(at url: URL, provider: Provider) -> ActivityFile? {
+        guard
+            isActivityFile(url, provider: provider),
+            var (modified, size) = Self.written(url),
+            size > 0
+        else { return nil }
+
+        // WAL mode: writes sit in the journal until a checkpoint.
+        if provider == .antigravity, let journal = Self.written(URL(fileURLWithPath: url.path + "-wal")) {
+            modified = max(modified, journal.modified)
+            size += journal.size
+        }
+        return ActivityFile(url: url, modified: modified, size: size)
+    }
+
+    /// Which files a sample looks at. Unwatched (tests, or a home FSEvents
+    /// cannot watch) it walks every root on every sample. Watched, the walk
+    /// stays the source of truth and runs at the start, whenever events were
+    /// lost, and every `resyncAfter`; in between only FSEvents' paths are read.
+    /// Anything it cannot place falls back to a walk.
+    struct Discovery: Sendable {
+        /// Repairs whatever the events missed.
+        static let resyncAfter: TimeInterval = 5 * 60
+
+        let watching: Bool
+        /// Walks so far; read by the tests.
+        private(set) var walks = 0
+        private var found: [Provider: Found] = [:]
+        private var walkedAt: [Provider: Date] = [:]
+        private var pending = TranscriptEvents.Batch()
+        /// Each root's real path. The enumerator hands back URLs under it, not
+        /// under the path it was given (`/var/…` comes back as `/private/var/…`),
+        /// and FSEvents reports the same; a URL built from the given path would
+        /// miss the cache and sit beside the walked one as a second copy.
+        private var realRoots: [String: String?] = [:]
+
+        init(watching: Bool) { self.watching = watching }
+
+        mutating func receive(_ batch: TranscriptEvents.Batch) {
+            pending.paths.formUnion(batch.paths)
+            pending.needsWalk = pending.needsWalk || batch.needsWalk
+        }
+
+        /// A pass that took a batch and was cancelled may not have applied it.
+        mutating func forget() { found = [:] }
+
+        fileprivate mutating func take() -> TranscriptEvents.Batch {
+            defer { pending = TranscriptEvents.Batch() }
+            return pending
+        }
+
+        fileprivate mutating func transcripts(
+            for provider: Provider, home: URL, now: Date, written: TranscriptEvents.Batch
+        ) -> (newest: ActivityFile?, recent: [ActivityFile], lastHour: [ActivityFile]) {
+            let roots = AgentActivity.roots(for: provider, home: home).map(\.path)
+            if watching, !written.needsWalk, var kept = found[provider], kept.roots == roots,
+               let walked = walkedAt[provider], now.timeIntervalSince(walked) < Self.resyncAfter {
+                var placed = true
+                for path in written.paths {
+                    guard let url = location(of: path, under: roots) else { continue }
+                    if let file = AgentActivity.activityFile(at: url, provider: provider) {
+                        if !kept.note(file, now: now) { placed = false }
+                    } else {
+                        kept.files[url] = nil
+                        // The next newest may be one no event mentions.
+                        if kept.newest?.url == url { placed = false }
+                    }
+                }
+                if placed {
+                    found[provider] = kept
+                    return kept.transcripts(for: provider, now: now)
+                }
+            }
+
+            walks += 1
+            let fresh = AgentActivity.walk(for: provider, home: home, now: now)
+            if watching, !Task.isCancelled {
+                found[provider] = fresh
+                walkedAt[provider] = now
+            }
+            return fresh.transcripts(for: provider, now: now)
+        }
+
+        /// The reported path as the walk spells it, or nil when it is not under
+        /// a root or sits somewhere the walk does not go.
+        private mutating func location(of reported: String, under roots: [String]) -> URL? {
+            // A database's journal stands for the database.
+            let path = reported.hasSuffix("-wal") ? String(reported.dropLast(4)) : reported
+            for root in roots {
+                guard let real = realRoot(of: root) else { continue }
+                for prefix in [root, real] where path.hasPrefix(prefix + "/") {
+                    let parts = path.dropFirst(prefix.count + 1).split(separator: "/").map(String.init)
+                    var url = URL(fileURLWithPath: real, isDirectory: true)
+                    // The enumerator's own rules: a name check alone misses
+                    // the hidden flag and packages, and a file only events see
+                    // would turn the ring on until the next walk.
+                    for (index, part) in parts.enumerated() {
+                        let last = index == parts.count - 1
+                        url = url.appending(path: part, directoryHint: last ? .notDirectory : .isDirectory)
+                        let values = try? url.resourceValues(forKeys: [.isHiddenKey, .isPackageKey])
+                        if part.hasPrefix(".") || values?.isHidden == true { return nil }
+                        if !last, values?.isPackage == true { return nil }
+                    }
+                    return url
+                }
+            }
+            return nil
+        }
+
+        /// The root's real path, or nil when the root itself is a symbolic
+        /// link: the enumerator lists nothing through one, so events under it
+        /// must not either.
+        private mutating func realRoot(of root: String) -> String? {
+            if let known = realRoots[root] { return known }
+            let url = URL(fileURLWithPath: root)
+            let resolved: String? = (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
+                ? nil
+                : realpath(root, nil).map { pointer in
+                    defer { free(pointer) }
+                    return String(cString: pointer)
+                } ?? root
+            realRoots[root] = .some(resolved)
+            return resolved
+        }
+    }
+
+    private static func written(_ url: URL) -> (modified: Date, size: Int)? {
+        guard
+            let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
+            let modified = values.contentModificationDate,
+            let size = values.fileSize
+        else { return nil }
+        return (modified, size)
     }
 
     private static func isActivityFile(_ url: URL, provider: Provider) -> Bool {
+        if provider == .antigravity { return url.pathExtension == "db" }
         guard url.pathExtension == "jsonl" else { return false }
+        if provider == .commandCode { return !url.lastPathComponent.hasSuffix(".checkpoints.jsonl") }
         guard provider == .kiro else { return true }
 
         // v1 CLI sessions are flat under `cli`; v2 Desktop and ACP sessions
@@ -460,13 +816,23 @@ enum AgentActivity {
             || url.deletingLastPathComponent().lastPathComponent == "cli"
     }
 
-    /// Nil for an agent that leaves no transcripts, which is what keeps this
-    /// from walking a directory that was never going to exist.
-    static func root(
+    /// Empty for an agent that leaves no transcripts.
+    static func roots(
         for provider: Provider,
         home: URL = URL(fileURLWithPath: NSHomeDirectory())
-    ) -> URL? {
-        // No profiled provider has a root here either.
+    ) -> [URL] {
+        // `agy` writes `antigravity-cli`; Antigravity.app writes `antigravity`,
+        // and `antigravity-ide` is the editor's other spelling. Each folder is
+        // flat, one database per conversation.
+        if provider == .antigravity {
+            return ["antigravity", "antigravity-cli", "antigravity-ide"].map {
+                home.appending(path: ".gemini/\($0)/conversations", directoryHint: .isDirectory)
+            }
+        }
+        return root(for: provider, home: home).map { [$0] } ?? []
+    }
+
+    private static func root(for provider: Provider, home: URL) -> URL? {
         guard let written = provider.handWritten else { return nil }
         return switch written {
         case .claudeCode: home.appending(path: ".claude/projects")
@@ -477,9 +843,11 @@ enum AgentActivity {
         case .kiro: home.appending(path: ".kiro/sessions")
         case .zai, .glmCoding:
             zcodeStorefront(home: home) == provider ? home.appending(path: ".zcode/cli/log") : nil
+        // CLI and desktop sessions, one file each, a folder per project.
+        case .commandCode: home.appending(path: ".commandcode/projects")
         case .antigravity, .cursor, .openCodeGo, .kimiCode, .ollamaCloud,
              .minimax, .copilot, .grok, .grokBot,
-             .volcengine, .commandCode, .deepSeek, .devin, .xiaomiMiMo,
+             .volcengine, .deepSeek, .devin, .xiaomiMiMo,
              .sub2api, .newAPI, .v2ex, .qoder, .stepFun, .openAI, .xai, .pulseExtension: nil
         }
     }
@@ -507,47 +875,62 @@ enum AgentActivity {
 
 /// Watches for a provider's CLI being busy *right now*, so the rail can say so.
 ///
-/// Deliberately a separate clock from the usage refresh. Usage is someone
-/// else's server and moves in percent; this is a local read and has to keep up
-/// with a turn that starts and finishes in seconds, or the spinner it drives
-/// would be a lie in one direction or the other.
+/// A separate clock from the usage refresh: this is a local read that has to
+/// keep up with turns that start and finish in seconds.
 @MainActor
 @Observable
 final class AgentActivityMonitor {
-    /// Providers whose CLI is in the middle of a turn.
     private(set) var running: Set<Provider> = []
     /// The most recent write from a monitored provider, which also paces the
     /// adaptive refresh interval.
     private(set) var lastWrite: Date?
 
-    /// When each provider's turn last *ended*, which is a different fact from
-    /// "is it running" and is not derivable from it after the event.
-    ///
-    /// The rail's animated mark celebrates a finished turn, and it may only do
-    /// that for something witnessed: this is the witness. Kept here because
-    /// this is the one place that sees the transition — a view comparing its
-    /// own previous render would celebrate whenever SwiftUI rebuilt it.
+    /// When each provider's turn last *ended*, as witnessed here; the robot in
+    /// a ring nods on it (`RobotCue`). Kept here because this is the one place
+    /// that sees the transition: a view comparing its previous render would
+    /// celebrate whenever SwiftUI rebuilt it.
     private(set) var finishedAt: [Provider: Date] = [:]
 
-    /// Fast enough that the spinner starts and stops with the turn rather than
-    /// lagging it noticeably, slow enough to be free.
+    /// See `AgentActivity.Step`.
+    private(set) var lastStep: [Provider: AgentActivity.Step] = [:]
+
+    /// Affordable only because a sample reads what FSEvents reported instead
+    /// of walking every root (`AgentActivity.Discovery`).
     private static let interval: TimeInterval = 2
 
     private var timer: Timer?
     private var providers: Set<Provider> = []
     private var scan: Task<Void, Never>?
-    private let readStates: @Sendable (Set<Provider>) async -> [Provider: AgentActivity.State]
+    private let readStates: @Sendable (Set<Provider>, Int) async -> [Provider: AgentActivity.State]
+    private let stopReading: @Sendable (Int) async -> Void
     /// Bumped by `stop()`, so a scan that was already in flight can tell that
     /// it has outlived the monitor. See `sample()`.
     private var generation = 0
 
     /// The reader is injectable so tests can hold an old scan across a change
     /// of providers without reading the user's transcripts.
-    init(
+    convenience init(
         readStates: (@Sendable (Set<Provider>) async -> [Provider: AgentActivity.State])? = nil
     ) {
-        let reader = AgentActivity.Reader()
-        self.readStates = readStates ?? { await reader.states(for: $0) }
+        if let readStates {
+            self.init(read: { providers, _ in await readStates(providers) }, stop: { _ in })
+        } else {
+            self.init(reader: AgentActivity.Reader())
+        }
+    }
+
+    /// For the tests that need the real reader against a home of their own.
+    convenience init(reader: AgentActivity.Reader) {
+        self.init(read: { await reader.states(for: $0, generation: $1) },
+                  stop: { await reader.stop(generation: $0) })
+    }
+
+    private init(
+        read: @escaping @Sendable (Set<Provider>, Int) async -> [Provider: AgentActivity.State],
+        stop: @escaping @Sendable (Int) async -> Void
+    ) {
+        readStates = read
+        stopReading = stop
     }
 
     func start(providers: Set<Provider>) {
@@ -560,23 +943,27 @@ final class AgentActivityMonitor {
         let timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { _ = self?.sample() }
         }
+        timer.tolerance = Self.interval / 5
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         sample()
     }
 
     func stop() {
+        let stopped = generation
         generation += 1
         timer?.invalidate()
         timer = nil
         scan?.cancel()
         scan = nil
         providers = []
-        // Not a finish: the monitor stopping says nothing about the turn. A
-        // celebration here would fire every time the panel was hidden.
+        let stopReading = self.stopReading
+        Task { await stopReading(stopped) }
+        // Not a finish: a celebration here would fire whenever the panel hid.
         running = []
         lastWrite = nil
         finishedAt = [:]
+        lastStep = [:]
     }
 
     /// Internal, with the task returned, so tests can await a complete scan
@@ -588,7 +975,7 @@ final class AgentActivityMonitor {
         let providers = self.providers
         let readStates = self.readStates
         scan = Task.detached(priority: .utility) { [weak self] in
-            let states = await readStates(providers)
+            let states = await readStates(providers, generation)
             await self?.record(states, generation: generation)
         }
         return scan
@@ -611,5 +998,8 @@ final class AgentActivityMonitor {
 
         let newest = states.values.compactMap(\.lastWrite).max()
         if newest != lastWrite { lastWrite = newest }
+
+        let steps = states.compactMapValues(\.lastStep)
+        if steps != lastStep { lastStep = steps }
     }
 }

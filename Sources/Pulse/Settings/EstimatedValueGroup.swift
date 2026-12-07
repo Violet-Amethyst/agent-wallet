@@ -17,9 +17,11 @@ struct EstimatedValueGroup: View {
         let usage = store.usage(for: account)
         // A window seen spent off this Mac keeps its row, saying why there is
         // no figure — a value that quietly vanished would read as a bug.
+        let filters = BudgetEstimator.modelFilters(for: usage)
         let entries: [(UsageWindow, BudgetEstimate?)] = usage.windows.compactMap { window in
             if store.usedElsewhere(window, account: account) { return (window, nil) }
-            return BudgetEstimator.estimate(for: window, ledger: ledger, observedAt: usage.observedAt).map { (window, $0) }
+            return BudgetEstimator.estimate(for: window, ledger: ledger, observedAt: usage.observedAt,
+                                            models: filters[window.id]).map { (window, $0) }
         }
 
         if !entries.isEmpty {
@@ -55,7 +57,7 @@ struct EstimatedValueGroup: View {
                     }
                 }
 
-                Text(localized: "An estimate, not a reported figure: what this Mac spent since each window opened, divided by the percentage the provider says is used. When the percentage rises while this Mac spends nothing, the account is being used elsewhere — another computer, or the website — and that window isn't estimated until it resets. If both are in use at once, the figure reads low. Windows with too little use to extrapolate from are left out.")
+                Text(localized: "An estimate: this Mac's spend this window, divided by the used percentage the provider reports. It reads low when the account is also used elsewhere; if the percentage rises while this Mac spends nothing, the window is no longer estimated. Windows with too little use are left out.")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

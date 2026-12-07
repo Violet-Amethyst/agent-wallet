@@ -6,8 +6,9 @@ An extension is a program you add yourself, and it reports **one account's** usa
 
 Scope, schema 1:
 
-- **Rings, and rows on the card.** One account per extension, drawn with Pulse's own components: its limits and balance drive the ring, and its metrics are rows on the card under them. An extension cannot draw anything of its own, and cannot load code into Pulse.
-- **Not yet in this schema:** several accounts from one program, an icon of its own, and a metric shown on the rail. Every extension shows the same puzzle-piece mark, and its name tells it apart.
+- **Rings, and rows on the card.** One account per extension, drawn with Pulse's own components: its limits and balance drive the ring, and its metrics are rows on the card under them. Apart from the optional icon below, an extension cannot draw anything of its own, and it cannot load code into Pulse.
+- **An optional local icon.** A manifest can name a PNG inside its own folder; Pulse draws it in its original colours. Without a usable icon, the extension keeps the puzzle-piece mark.
+- **Not yet in this schema:** several accounts from one program and a metric shown on the rail.
 
 ## Where it lives
 
@@ -41,8 +42,19 @@ Pulse reads the folder when it starts and when that pane opens. After adding or 
 | `name` | Shown on the rail's card, in Settings and in notifications. Trimmed and cut to 60 characters. It is never translated. |
 | `executable` | A path relative to the folder. After links and `..` are resolved, it must still be a file **inside the folder** and executable. `/bin/sh` or `../other/run` is refused, so the folder Settings shows is always the folder whose program runs. |
 | `timeoutSeconds` | Optional; default 20, kept within 1–60. |
+| `icon` | Optional relative path to a PNG inside this extension's folder, such as `"icon.png"`. See below. |
 
 Reading a manifest never runs anything.
+
+### Optional icon
+
+Place a PNG in the extension folder and add `"icon": "icon.png"` to the manifest. Pulse draws that account's icon on the ring, in the card header, settings rows and menu marks. It preserves the image's original colours and aspect ratio. Selecting a robot for the ring still takes precedence there.
+
+The image must be a regular file **inside the extension's own folder**, after symlinks and `..` are resolved. Absolute paths and remote URLs are not supported. The file must contain one PNG image, use at most **256 KiB**, and measure **1–1024 pixels on each side**. Pulse reads and validates the bytes during discovery, never while drawing or by asking the extension to run.
+
+A missing, unreadable, invalid or oversized icon — or an `icon` value of the wrong type — falls back to the existing puzzle-piece mark without disabling the extension. Old manifests need no changes. This is an optional addition to schema 1: older Pulse builds ignore it and keep their generic mark.
+
+Press **Look again** after changing or removing the image. Pulse snapshots the bytes on each scan, so replacing the contents at the same path updates the displayed icon without changing the account identity or refreshing its usage.
 
 ## How Pulse runs it
 
@@ -137,7 +149,7 @@ Figures that are not limits — a relay's time to first token, its output rate, 
 | `metrics[].history[]` | Optional series of `{"t": ISO 8601 time, "v": number}`, in any order. Pulse sorts it, keeps one point per time (the first given), and keeps the newest 120 points. |
 
 - **Rows on the card, under the limits and the balance.** At most **four** metrics are read; the rest are left off, in the program's order. The figure is rounded to two decimal places for display, and a figure too small for that keeps two significant digits rather than reading as zero.
-- **A trend line for the first two with a series** of at least two points at different times. It is placed by time, so a gap in the points shows as a gap, and scaled between the series' own lowest and highest point. It has one colour whichever way it moves: only the program knows whether lower is better. The card draws no more than two lines because the panel's window is sized for its tallest card, and a third would push a card with a few limits past it.
+- **A trend line for the first two with a series** of at least two points at different times. It is placed by time, so a gap in the points shows as a gap, and scaled between the series' own lowest and highest point. It has one colour whichever way it moves: only the program knows whether lower is better. The card draws no more than two lines. A longer card keeps its title in place and scrolls the limits, balance and metrics under it.
 - **Read each point in Settings.** The panel never becomes the key window, so its lines have no hover readout. The extension's own pane has a **Metrics** group that lists every metric and draws every series, with the time and value of each point on hover.
 - **Never the ring, and never a reading on its own.** A metric has no ceiling, so a reply with metrics and neither a limit nor a balance still shows "No limits reported."
 - **A metric Pulse cannot use takes nothing else with it.** One without a label, or with a value that is not a number, is left off; so is a history point without a valid time or number. A `metrics` value that is not a list is ignored. The limits and the balance beside it are read as usual.

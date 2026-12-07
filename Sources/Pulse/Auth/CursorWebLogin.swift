@@ -3,8 +3,9 @@ import AppKit
 import CryptoKit
 import Foundation
 
-/// Signing Pulse in to a second Cursor account, which is what a second Grok
-/// Bot allowance is.
+/// Signing Pulse in to a Cursor account for Grok Bot — either the primary
+/// account in Settings (when no Cursor editor login is used) or an added
+/// subscription.
 ///
 /// **This is not OAuth, and calling it that would set the wrong expectations.**
 /// Cursor has no authorize/token pair for a third party to drive — it has a
@@ -115,9 +116,8 @@ enum CursorWebLogin {
         do {
             (data, response) = try await NetworkSession.shared.data(for: request)
         } catch {
-            // Cancellation is not the service failing to answer — reported as
-            // one, pressing Cancel writes an error into a pane the user has
-            // just cleared on purpose.
+            // Cancellation is not the service failing to answer: reported as one,
+            // Cancel wrote an error into a pane the user had just cleared.
             if error is CancellationError { throw error }
             try Task.checkCancellation()
             return nil

@@ -45,19 +45,26 @@ final class ProviderCredentialModel {
         let shown = account.provider
         revealsKey = false
         // Copilot has no key field, but its token lives in the same store
-        // and the pane needs to know whether there is one.
-        guard settings.isEnabled(account), account.isPrimary,
+        // and the pane needs to know whether there is one. A gateway's added
+        // account has a key of its own, kept under its slot.
+        guard settings.isEnabled(account), account.isPrimary || shown.addsAccountsByAddress,
               shown.usesAPIKey || shown == .copilot else {
             apiKey = ""
             savedKey = ""
             return
         }
-        apiKey = APIKeyStore.key(for: shown, slot: settings.keySlot(for: shown)) ?? ""
+        // An imported whole session is saved with each cookie's scope; the
+        // field shows its cookies as a header, which is what a reader can
+        // check or copy. Saving the field as it is changes nothing.
+        apiKey = APIKeyStore.key(for: shown, slot: settings.keySlot(for: account)).map(ImportedSession.shown) ?? ""
         savedKey = apiKey
     }
 
     /// Changing a site discards the saved session, which belongs to the other
     /// host; this is what follows the discard.
+    ///
+    /// Qoder's and StepFun's, which keep one session for both sites. A
+    /// profiled provider's sites keep one each (`siteChanged(for:)`).
     func forgetSession(of provider: Provider, for account: AccountKey) {
         sessionReadID = nil
         guard APIKeyStore.setKey(nil, for: provider) else { return }
@@ -66,6 +73,16 @@ final class ProviderCredentialModel {
         sessionMessage = nil
         store.loadAPIKeys()
         store.refresh(account)
+    }
+
+    /// A profiled provider's site changed. Each site keeps its own session,
+    /// so nothing is deleted: the field shows the new site's, and a browser
+    /// read still out is dropped, since what it finds is the other site's.
+    /// The store reloads its keys and refreshes through `onChange`.
+    func siteChanged(for account: AccountKey) {
+        sessionReadID = nil
+        sessionMessage = nil
+        seed(for: account)
     }
 
     /// Finds this provider's session in whichever browser signed in.
@@ -85,14 +102,17 @@ final class ProviderCredentialModel {
             return
         }
 
-        // Named, that one and no other. Left automatic, the default browser
-        // leads and the rest follow.
+        // Named, that one and no other. Left on Default browser, this Mac's
+        // default browser and no other.
         let chosen = settings.sessionBrowser(for: account).map { [$0] }
-        let browsers = chosen ?? BrowserCookies.present()
+        let browsers = chosen ?? BrowserCookies.defaultOnly(among: BrowserCookies.present())
+        let asked = chosen ?? BrowserCookies.preferred().map { [$0] } ?? []
 
         guard !browsers.isEmpty else {
-            sessionMessage = BrowserCookies.refusalMessage(BrowserCookies.refused(chosen ?? BrowserCookies.Browser.allCases))
-                ?? String.localized("No browser cookie store was found.")
+            sessionMessage = BrowserCookies.refusalMessage(BrowserCookies.refused(asked))
+                ?? (chosen == nil
+                    ? String.localized("Pulse can't read your default browser. Choose a browser from the list.")
+                    : String.localized("No browser cookie store was found."))
             return
         }
 
@@ -113,6 +133,9 @@ final class ProviderCredentialModel {
             // where Grok's pane described Antigravity's language server.
             let hosts: [String]
             let keep: @Sendable (String) -> String?
+            // Whether the session is saved with each cookie's scope and its
+            // browser (`ImportedSession`) rather than as one header.
+            var scoped = false
             if let written = account.provider.handWritten {
                 switch written {
                 case .ollamaCloud:
@@ -139,20 +162,26 @@ final class ProviderCredentialModel {
                     return
                 }
             } else {
-                // The profile names the host and the cookies worth keeping.
+                // The profile names the host and the cookies worth keeping —
+                // the chosen site's, for a provider with more than one.
                 guard case .sessionCookie(let profileHost, let cookies) = account.provider.profile?.credential
                 else { return }
-                hosts = [profileHost]
-                keep = { ProviderProfile.keep($0, cookies: cookies) }
+                let site = settings.profileSite(for: account.provider)
+                hosts = [site?.host ?? profileHost]
+                let kept = site?.cookies ?? cookies
+                keep = { ProviderProfile.keep($0, cookies: kept) }
+                // A whole session is every cookie for the host and its
+                // subdomains, so each one keeps where it may be sent. Named
+                // cookies are kept by name, as before.
+                scoped = kept == ProviderProfile.wholeSession
             }
             let host = hosts.first ?? ""
-            // Captured before the keychain prompt, which can stay up while the
-            // user switches Qoder's or StepFun's site. Compared again when the
-            // read returns.
-            let startedHost = Self.sessionHost(for: account.provider, settings: settings)
+
+            // The chosen site's entry as the read starts, so what it finds is
+            // kept where that site's session goes and nowhere else.
+            let slot = settings.keySlot(for: account)
             let readID = UUID()
             sessionReadID = readID
-
             let found = await Task.detached(priority: .userInitiated) {
                 for candidateHost in hosts {
                     if let session = BrowserCookies.session(forHost: candidateHost, allowing: browsers, keep: keep) {
@@ -163,23 +192,27 @@ final class ProviderCredentialModel {
             }.value
 
             // **Still the read the user is waiting for, for the same host.**
-            // Switching sites while the prompt was up used to save the old
-            // site's session after the switch had cleared it, and the refresh
-            // that followed sent it to the new site. Checked before anything
-            // is stored, not only before the message is shown.
-            guard sessionReadID == readID,
-                  Self.sessionHost(for: account.provider, settings: settings) == startedHost
-            else { return }
+            // Switching Qoder's or StepFun's site while the keychain prompt was
+            // up used to save the old site's session after the switch had
+            // cleared it, and the refresh that followed sent it to the new
+            // site. Checked before anything is stored, not only before the
+            // message is shown.
+            guard sessionReadID == readID, Self.sessionHost(for: account.provider, settings: settings) ?? host == host else {
+                return
+            }
             sessionReadID = nil
 
             if let found {
-                guard APIKeyStore.setKey(found.header, for: account.provider) else { return }
+                let saved = scoped && !found.cookies.isEmpty
+                    ? ImportedSession(browser: found.browser, cookies: found.cookies).encoded() ?? found.header
+                    : found.header
+                guard APIKeyStore.setKey(saved, for: account.provider, slot: slot) else { return }
                 store.loadAPIKeys()
                 store.refresh(account)
                 // The keychain dialog may outlive the pane that opened it.
                 if navigation.pane == .account(account) {
-                    apiKey = found.header
-                    savedKey = found.header
+                    apiKey = ImportedSession.shown(saved)
+                    savedKey = apiKey
                     sessionMessage = String.localized("Read from \(found.browser.name).")
                 }
                 return
@@ -188,7 +221,7 @@ final class ProviderCredentialModel {
             // A store macOS kept shut is said as that, not as a missing
             // sign-in (issue #101).
             let refused = await Task.detached(priority: .userInitiated) {
-                BrowserCookies.refused(chosen ?? BrowserCookies.Browser.allCases)
+                BrowserCookies.refused(browsers)
             }.value
             if navigation.pane == .account(account), let message = BrowserCookies.refusalMessage(refused) {
                 sessionMessage = message
@@ -196,6 +229,7 @@ final class ProviderCredentialModel {
             }
 
             if navigation.pane == .account(account) {
+                let signIn = settings.profileSite(for: account.provider)?.signIn ?? host
                 // Named per provider for the same reason the switch above is
                 // exhaustive: a shared sentence would send somebody to the
                 // wrong site.
@@ -207,7 +241,7 @@ final class ProviderCredentialModel {
                 case .stepFun:
                     String.localized("No StepFun session found. Sign in at \(settings.stepFunSite.host) first.")
                 case _ where account.provider.profile != nil:
-                    String.localized("No session found. Sign in at \(host) first.")
+                    String.localized("No session found. Sign in at \(signIn) first.")
                 default:
                     String.localized("No Ollama session found. Sign in at ollama.com first.")
                 }
@@ -222,8 +256,11 @@ final class ProviderCredentialModel {
     /// each pass costs about forty milliseconds and is always current.
     private func readBrowserStorage(for account: AccountKey) {
         let chosen = settings.sessionBrowser(for: account)
-        guard !(chosen.map { [$0] } ?? ChromiumLocalStorage.present()).isEmpty else {
-            sessionMessage = String.localized("No Chromium browser was found.")
+        let browsers = chosen.map { [$0] } ?? BrowserCookies.defaultOnly(among: ChromiumLocalStorage.present())
+        guard !browsers.isEmpty else {
+            sessionMessage = chosen == nil
+                ? String.localized("Pulse can't read your default browser. Choose a browser from the list.")
+                : String.localized("No Chromium browser was found.")
             return
         }
 
@@ -234,12 +271,12 @@ final class ProviderCredentialModel {
                 let found = await Task.detached(priority: .userInitiated) {
                     ChromiumLocalStorage.find(
                         origin: origin,
-                        in: chosen.map { [$0] } ?? ChromiumLocalStorage.present(),
+                        in: browsers,
                         accept: { ProviderProfile.storageCredential(from: $0, keys: keys) != nil }
                     )
                 }.value
                 guard let found, let credential = ProviderProfile.storageCredential(from: found.values, keys: keys),
-                      APIKeyStore.setKey(credential, for: account.provider)
+                      APIKeyStore.setKey(credential, for: account.provider, slot: settings.keySlot(for: account))
                 else {
                     if navigation.pane == .account(account) {
                         let host = URL(string: origin)?.host() ?? origin
@@ -282,7 +319,7 @@ final class ProviderCredentialModel {
         switch provider {
         case .qoder: settings.qoderSite.host
         case .stepFun: settings.stepFunSite.host
-        default: nil
+        default: settings.profileSite(for: provider)?.host
         }
     }
 
@@ -291,7 +328,7 @@ final class ProviderCredentialModel {
         sessionReadID = nil
         // Only call it saved if it was. Otherwise the Save button greys out
         // over a key that never reached disk.
-        guard APIKeyStore.setKey(apiKey, for: account.provider, slot: settings.keySlot(for: account.provider)) else { return }
+        guard APIKeyStore.setKey(apiKey, for: account.provider, slot: settings.keySlot(for: account)) else { return }
         savedKey = apiKey
         // The store keeps keys for the life of the launch, so it has to be
         // told; otherwise the key is saved and nothing uses it until restart.

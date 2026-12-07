@@ -41,9 +41,7 @@ struct RailSlotTests {
         ]
     }
 
-    // MARK: - The order before anybody arranges it
-
-    /// Seventeen rows in the order the enum happens to be written in is a list
+    /// Eighty-odd rows in the order the enum happens to be written in is a list
     /// you have to scan; by name it is one you can look in.
     @Test("With nothing arranged, accounts come out in name order")
     func theDefaultOrderIsByName() {
@@ -218,7 +216,7 @@ struct RailSlotTests {
     }
 
     /// Antigravity's third allowance, Gemini 4 Argon's week, left a split
-    /// account whole while the budget was two.
+    /// account whole while the budget was two (#106).
     @Test("Three groups split into three rings")
     func threeGroupsSplit() {
         let slots = RailSlot.rail(

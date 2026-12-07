@@ -11,13 +11,10 @@ final class MenuDashboardModel {
     var selected: String? {
         didSet { if selected != oldValue { onSelect?() } }
     }
-    /// So the menu can show the items that belong to the tab.
     @ObservationIgnored var onSelect: (() -> Void)?
-    /// Read on demand, when a tab that shows spend is opened with Token spend
-    /// on. Kept for the session: the reader's own cache makes a re-read cheap,
-    /// but a menu should not sit empty while it happens.
+    /// Read on demand when a tab that shows spend is opened with Token spend on.
+    /// Kept for the session so a menu does not sit empty during a re-read.
     var ledgers: [Provider: UsageLedger] = [:]
-    /// When each was read. A tab opened after `ledgerLifetime` reads it again.
     var ledgerReadAt: [Provider: Date] = [:]
     var readingLedger: Provider?
     /// Long enough that flicking between tabs does not rescan, short enough
@@ -74,8 +71,6 @@ struct MenuDashboard: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { onResize($0) }
     }
 
-    // MARK: - Tabs
-
     private var tabs: some View {
         // Labels only while they fit: past five accounts the marks carry it and
         // the name is in the tooltip.
@@ -87,7 +82,7 @@ struct MenuDashboard: View {
             }
             ForEach(accounts, id: \.id) { account in
                 tab(id: account.id, label: settings.label(for: account), labelled: labelled) {
-                    LobeIconView(resource: account.iconResource, size: 15)
+                    LobeIconView(account: account, size: 15)
                 }
             }
         }
@@ -126,8 +121,6 @@ struct MenuDashboard: View {
         .help(label)
     }
 
-    // MARK: - Overview
-
     private var overview: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(accounts, id: \.id) { account in
@@ -155,7 +148,7 @@ struct MenuDashboard: View {
         } ?? (reading.money == nil ? String.localized("No reading") : nil)
 
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            LobeIconView(resource: account.iconResource, size: 15)
+            LobeIconView(account: account, size: 15)
                 .foregroundStyle(.primary)
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
             VStack(alignment: .leading, spacing: 1) {
@@ -224,8 +217,6 @@ private struct MenuAccountDetail: View {
         .task(id: account.id) { await readLedgerIfNeeded() }
     }
 
-    // MARK: Header
-
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline) {
@@ -256,8 +247,6 @@ private struct MenuAccountDetail: View {
         return .localized("Updated \(formatter.localizedString(for: date, relativeTo: Date()))")
     }
 
-    // MARK: Limits
-
     private func limitRow(_ window: UsageWindow) -> some View {
         let remaining = settings.showsRemaining
         let spent = UsageTint.isSpent(window)
@@ -285,8 +274,6 @@ private struct MenuAccountDetail: View {
                 .foregroundStyle(spent ? Color.red : Color.secondary)
         }
     }
-
-    // MARK: What else the provider reports
 
     @ViewBuilder
     private var extras: some View {
@@ -328,8 +315,6 @@ private struct MenuAccountDetail: View {
         }
     }
 
-    // MARK: Spend
-
     @ViewBuilder
     private var spend: some View {
         if let ledger = model.ledgers[account.provider], !ledger.days.isEmpty {
@@ -365,7 +350,7 @@ private struct MenuAccountDetail: View {
                     DailyTokensChart(days: ledger.recent(span), slots: span)
                         .frame(height: 44)
                 }
-                Text(localized: "Estimated from token counts at API prices — not your subscription bill.")
+                Text(localized: "Estimated from token counts at API prices.")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

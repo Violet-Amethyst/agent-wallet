@@ -8,6 +8,7 @@ struct AccountPane: View {
     let account: AccountKey
     let store: UsageStore
     let settings: AppSettings
+    let alerts: UsageAlerts
     let navigation: SettingsNavigation
     let history: AccountHistoryModel
     let flows: AccountFlows
@@ -27,6 +28,7 @@ struct AccountPane: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             AccountPanelGroup(account: account, store: store, settings: settings)
+            CardContentGroup(account: account, store: store, settings: settings)
 
             if let pulseExtension = settings.pulseExtension(for: account) {
                 ExtensionProgramGroup(pulseExtension: pulseExtension)
@@ -35,7 +37,7 @@ struct AccountPane: View {
             // Claude Code's and Codex's first account: the tool sends as
             // whoever it is signed in as, which is that account.
             if account.isPrimary, WindowPrimer.providers.contains(account.provider), settings.isEnabled(account) {
-                WindowStarterGroup(provider: account.provider, settings: settings)
+                WindowStarterGroup(provider: account.provider, settings: settings, alerts: alerts)
             }
 
             if !settings.needsProviderSelection {
@@ -54,10 +56,15 @@ struct AccountPane: View {
                 )
                 .id(account)
 
-                AccountsGroup(
-                    account: account, settings: settings,
-                    signIn: flows.signIn, navigation: navigation
-                )
+                // A gateway's other accounts are typed in, not signed in to.
+                if provider.addsAccountsByAddress {
+                    GatewayAccountsGroup(account: account, store: store, settings: settings, navigation: navigation)
+                } else {
+                    AccountsGroup(
+                        account: account, settings: settings,
+                        signIn: flows.signIn, navigation: navigation
+                    )
+                }
 
                 AccountLiveUsageGroup(account: account, store: store, settings: settings)
 
@@ -134,12 +141,6 @@ struct AccountPane: View {
                     account: account, history: history, settings: settings,
                     openTokenSpend: { navigation.open(.spend) }
                 )
-            }
-
-            // Read from this Mac's sessions, like the history above: the
-            // signs belong to whatever Codex here ran, not to an account.
-            if provider == .codex, account.isPrimary, settings.isEnabled(account) {
-                CodexSignalsGroup()
             }
         }
         .onChange(of: "\(account.id)|\(settings.isEnabled(account))", initial: true) { _, _ in

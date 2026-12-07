@@ -3,8 +3,8 @@ import Testing
 @testable import Pulse
 
 /// Every language table loads, whole. One malformed line makes macOS drop the
-/// entire file and the app falls back to English everywhere — upstream shipped
-/// 1.12.5 that way, with every key still present.
+/// entire file and the app falls back to English everywhere — 1.12.5 shipped
+/// that way, with every key still present.
 struct LocalizationTablesTests {
     @Test("Each language's table parses and has as many entries as English")
     func everyTableLoads() throws {
@@ -15,13 +15,11 @@ struct LocalizationTablesTests {
         }
     }
 
-    /// Read through the fork's own string rather than a generic one, so a merge
-    /// that drops the Agent Wallet copy from the tables fails here too.
     @Test("The app's own lookup returns the translation")
     func lookupIsTranslated() {
         LocalizationSource.use(.chineseSimplified)
         defer { LocalizationSource.use(.system) }
-        #expect(String.localized("Quit Agent Wallet") == "退出 Agent Wallet")
+        #expect(String.localized("Close") == "关闭")
     }
 
     /// Pulse's own resource bundle — `Bundle.module` written here would be

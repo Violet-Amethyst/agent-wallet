@@ -12,15 +12,12 @@ struct FloatingUsagePanelView: View {
 
     /// The clock arc moves to the minute even when quota refresh backs off.
     @State private var minute = Date()
-    /// Bumped each second while a mark's event is showing; see below.
-    @State private var eventCheck = 0
 
     var body: some View {
-        // Formatting reads the selected language through a plain function.
+        // Formatting reads the selected language through a plain function,
+        // which SwiftUI cannot observe.
         let _ = settings.language
-        let _ = eventCheck
         let entries = entries
-        let hasEvent = entries.contains { $0.botEvent != nil }
         FloatingUsagePanelContent(
             store: store,
             settings: settings,
@@ -36,25 +33,34 @@ struct FloatingUsagePanelView: View {
                 try? await Task.sleep(for: .seconds(60))
             }
         }
-        // `botEvent` comes from clocks — a reset in the last 20 s, a turn
-        // finished in the last 6 — and nothing observed changes when they
-        // run out. Built here, away from the pointer state that used to
-        // re-run it by accident, it would stay set: a mark remounted later
-        // replayed it, and the next real event, never preceded by nil, did
-        // not play at all. So while one shows, look again each second;
-        // once none does, this stops.
-        .task(id: hasEvent) {
-            guard hasEvent else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                eventCheck += 1
-            }
-        }
     }
 
     /// Only the providers switched on in settings, so the rail shrinks when
     /// one is turned off.
     private var entries: [RailEntry] {
+        Self.spreadingRobots(railEntries, settings: settings)
+    }
+
+    /// Every robot's colour and figure, decided across the rail at once: a
+    /// chosen colour, else the product's own, else a wheel colour far from its
+    /// neighbours; a chosen figure, else one that differs from theirs.
+    static func spreadingRobots(_ entries: [RailEntry], settings: AppSettings) -> [RailEntry] {
+        let robots = entries.indices.filter { entries[$0].robot != nil }
+        let accounts = robots.map { entries[$0].slot.account }
+        let inks = RobotAutomatic.inks(for: accounts.map(\.provider),
+                                       custom: accounts.map { RobotInk(hex: settings.robotColours[$0.id]) })
+        let figures = RobotAutomatic.spread(accounts.map(settings.robotFigure(for:)),
+                                            over: RobotFigures.automatic)
+        var entries = entries
+        for (n, index) in robots.enumerated() {
+            entries[index].robot?.ink = inks[n].ink
+            entries[index].robot?.inkIsChosen = inks[n].chosen
+            entries[index].robot?.figure = figures[n]
+        }
+        return entries
+    }
+
+    private var railEntries: [RailEntry] {
         RailSlot.rail(
             for: settings.railAccounts,
             isSplit: settings.isSplit,
@@ -105,13 +111,6 @@ struct FloatingUsagePanelView: View {
             isRunning: store.isRunning(account.provider),
             isRefreshing: store.isRefreshing(account),
             tint: settings.ringTint(for: account),
-            showsBotMark: settings.showsBotMark(for: account),
-            botPersona: settings.botPersona(for: account),
-            botBody: settings.botBody(for: account),
-            // A witnessed reset outranks a finished turn.
-            botEvent: store.justReset(account) ? .limitReset
-                : store.justFinishedWorking(account.provider) ? .workFinished : nil,
-            botColour: settings.botColour(for: account),
             slot: slot,
             title: title,
             windowClock: settings.showsWindowClock
@@ -120,7 +119,13 @@ struct FloatingUsagePanelView: View {
             figure: figure,
             second: wallet.longQuota,
             showsRemaining: wallet.showsRemainingOnRing,
-            wallet: wallet
+            wallet: wallet,
+            robot: settings.showsRobot(for: account)
+                ? RobotCue(justReset: store.justReset(account),
+                           justFinished: store.justFinishedWorking(account.provider),
+                           material: settings.robotMaterial(for: account),
+                           phase: RobotCue.phase(for: account))
+                : nil
         )
     }
 }

@@ -60,8 +60,6 @@ struct SpendAgentCatalogTests {
         return root
     }
 
-    // MARK: - Shape
-
     @Test("The catalogue is the seven legacy readers plus the forty-seven new clients")
     func catalogueSize() {
         #expect(SpendAgent.allCases.count == 54)
@@ -114,8 +112,6 @@ struct SpendAgentCatalogTests {
         #expect(counted == AgentRecordReaders.supportedClients.count)
     }
 
-    // MARK: - Inputs
-
     @Test("Every routed client names at least one input root")
     func everyClientHasInputs() {
         let home = URL(fileURLWithPath: "/tmp/pulse-catalog-home")
@@ -143,7 +139,7 @@ struct SpendAgentCatalogTests {
         #expect(SpendAgent.grok.inputs(home: home, environment: [:])
             == [home.appending(path: ".grok/sessions")])
         #expect(SpendAgent.kimiCLI.inputs(home: home, environment: [:])
-            == [home.appending(path: ".kimi/sessions")])
+            == [home.appending(path: ".kimi/sessions"), home.appending(path: ".kimi-code/sessions")])
         #expect(SpendAgent.devinCLI.inputs(home: home, environment: [:])
             == [home.appending(path: ".local/share/devin/cli/sessions.db")])
     }
@@ -216,8 +212,6 @@ struct SpendAgentCatalogTests {
         #expect(!AgentLedgers.canPersist(notes: [], before: nil, after: a))
     }
 
-    // MARK: - Metadata
-
     @Test("Capture, token counters and validation are declared, not inferred")
     func metadataIsDeclared() {
         for agent in SpendAgent.allCases {
@@ -268,8 +262,6 @@ struct SpendAgentCatalogTests {
         #expect(!AgentRecordReaders.notes(client: "freebuff", roots: [missing]).isEmpty)
         #expect(AgentRecordReaders.notes(client: "not-a-client", roots: [missing]).isEmpty)
     }
-
-    // MARK: - Parsing
 
     @Test("A synthetic capture becomes records through the catalog")
     func syntheticCapture() throws {

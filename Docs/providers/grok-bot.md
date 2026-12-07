@@ -6,7 +6,7 @@ Service: [`GrokBotUsageService.swift`](../../Sources/Pulse/Providers/GrokBotUsag
 
 Grok Bot is xAI’s, sold through Cursor and billed against the **Cursor** account. It is not a share of Cursor’s monthly model pools, and it is not the SuperGrok weekly pool [grok.md](grok.md) reads. Two companies’ bills, one brand: they share no credential, no endpoint, and **no mark** (`grok.svg` vs `xai.svg`).
 
-Extra accounts are supported. `keepsLocalTranscripts` is false. `soleRoute` names Cursor’s login, because that is whose credential it is.
+Extra accounts are supported. `keepsLocalTranscripts` is false. *Read usage from* offers *Automatic* (Pulse's Cursor sign-in, else the Cursor editor's login), *Cursor account* and *Cursor editor's login*; under it, a **Cursor account** sign-in row in Connection lets the primary account work without Cursor installed.
 
 ## Why a ring of its own
 
@@ -16,7 +16,9 @@ Do **not** read Grok Bot from `~/.grok/auth.json` or `cli-chat-proxy.grok.com`. 
 
 ## Current route
 
-`POST https://cursor.com/api/dashboard/get-sand-usage-status` with the cookie `CursorAppLogin` already makes (or the same cookie shape built from an extra-account token). Body `{}`. Headers include `Origin: https://cursor.com` — an endpoint that checks origin refuses a request without one. Redirects refused (Cookie would otherwise follow to another host).
+For the primary account, `GrokBotUsageService.primarySession` checks `AccountCredentialStore` (`accounts.dat`, key `grokBot`) first. If Pulse holds a `CursorWebLogin` session there, it uses that token and does not touch Cursor’s editor database or Keychain; an expired or server-refused (401/403) stored web login reports `.signedOut` without silently falling back to the editor’s login, and so does an `accounts.dat` that exists but will not open (it may hold a login for a different Cursor account than the editor’s). The **Cursor account** row then offers **Sign in again…** beside **Sign out**. When no Pulse web login is stored, Pulse falls back to `CursorAppLogin.load()` (the login the Cursor editor saved): absent reports `.notSignedIn` (so users without Cursor installed are directed to **Sign in…** in Settings rather than told to open Cursor), Keychain denial reports `.cursorKeyRefused`, and an expired, unreadable, or server-refused editor token reports `.cursorLoginExpired`.
+
+`POST https://cursor.com/api/dashboard/get-sand-usage-status` with the cookie built from either token (`CursorAppLogin.session(from:)`). Body `{}`. Headers include `Origin: https://cursor.com` — an endpoint that checks origin refuses a request without one. Redirects refused (Cookie would otherwise follow to another host).
 
 Cursor’s protocol calls this product “Sand”. Not public API; can change without notice. Fields are decoded optionally so a shape change costs the reading rather than a crash.
 
@@ -26,7 +28,7 @@ The investigation also documented Connect RPC `POST https://api2.cursor.sh/aiser
 
 `usagePercent` is how much is **gone**, 0…100.
 
-**The reply often states no reset and no length.** On the account measured at implementation, neither REST nor RPC carried `nextResetTimestampUtc` — only `currentPeriodStart`. The field is read where a reply offers one; the row has no reset line where it does not. Seven days are a **sort key** (`reportsLength: false`). That it is weekly is xAI’s own word ([Grok Bot FAQ](https://docs.x.ai/grok-bot/faq)), not an inference from a start stamp.
+**The reply often states no reset and no length.** On the account measured at implementation, neither REST nor RPC carried `nextResetTimestampUtc` — only `currentPeriodStart`. The field is read where a reply offers one; the row has no reset line where it does not. Some accounts now carry it. **When a reply states both `currentPeriodStart` and `nextResetTimestampUtc`, their difference is the period's length** (`reportsLength: true`, `GrokBotUsageService.measuredSeconds`; #111), the same evidence `GrokUsageService.window` accepts, so the window clock and the forecast use it — but only a span between six and eight days: xAI calls the allowance weekly, and a span far from that means the stamps do not bound the same week. With either missing, seven days are a **sort key** (`reportsLength: false`). That it is weekly is xAI’s own word ([Grok Bot FAQ](https://docs.x.ai/grok-bot/faq)), not an inference from a start stamp.
 
 **Do not derive reset from `currentPeriodStart` + 7 days.** The vendor’s own client does not. Inside `Grok Bot.app` (`Contents/Resources/app.asar`): `nextResetMs: n != null && Number.isFinite(n) && n > 0 ? n : null` where `n` is `nextResetTimestampUtc`. The same bundle’s schema marks both timestamps as proto3 **message** fields (explicit presence) — absent is unset, not a zero the serialiser dropped.
 
@@ -45,11 +47,11 @@ Those three flags come back as **`.grokBotNotIncluded`, not `.noLimitsReported`*
 
 The reply prices the *upgrade* (“$500 of Grok Bot usage each week with Pro+”) and never what is left of this plan’s own allowance. `creditBalance` stays nil.
 
-## Extra accounts
+## Sign-in and extra accounts
 
-Not OAuth. [`CursorWebLogin`](../../Sources/Pulse/Auth/CursorWebLogin.swift): login page + poll. PKCE hashes the **base64url-encoded** verifier string. Tokens ~60 days; no refresh endpoint in Cursor’s client. See [authentication.md](authentication.md).
+Not OAuth. [`CursorWebLogin`](../../Sources/Pulse/Auth/CursorWebLogin.swift): login page + poll, used for both the primary account’s **Cursor account** sign-in in Settings and added accounts. PKCE hashes the **base64url-encoded** verifier string. Tokens ~60 days; no refresh endpoint in Cursor’s client. See [authentication.md](authentication.md).
 
-Pulse does not read the standalone app’s `sand-secrets.json`.
+Pulse does not read or decrypt the standalone app’s `sand-secrets.json`: doing so would add another Keychain prompt and depend on `Grok Bot.app`’s private `safeStorage` format ([#120](https://github.com/qunqin24/Pulse/issues/120)).
 
 ## First run
 

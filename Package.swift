@@ -25,7 +25,8 @@ let package = Package(
             name: "Pulse",
             dependencies: [
                 .product(name: "Sparkle", package: "Sparkle"),
-                .product(name: "SweetCookieKit", package: "SweetCookieKit")
+                .product(name: "SweetCookieKit", package: "SweetCookieKit"),
+                "CZstd"
             ],
             path: "Sources/Pulse",
             resources: [
@@ -56,6 +57,17 @@ let package = Package(
                               "-Xlinker", "26.0"])
             ]
         ),
+        // zstd 1.5.7's official decoder-only single-file build, for compressed
+        // transcripts (Codex's archived rollouts, Zed, DeepSeek Harness).
+        // macOS ships no libzstd, so it is compiled in rather than loaded.
+        // Where it came from and how it was generated: Sources/CZstd/README.md.
+        .target(
+            name: "CZstd",
+            path: "Sources/CZstd",
+            exclude: ["README.md", "LICENSE"],
+            sources: ["zstddeclib.c"],
+            publicHeadersPath: "include"
+        ),
         // Tests the executable target directly rather than through a library
         // split. Pulse is one app, not a framework with an app on top, and
         // carving sixty-nine files into two targets to make them reachable would be a
@@ -63,7 +75,8 @@ let package = Package(
         // `@testable import` an executable target since Swift 5.5.
         .testTarget(
             name: "PulseTests",
-            dependencies: ["Pulse"],
+            // CZstd directly, too: BundledZstdTests checks which decoder runs.
+            dependencies: ["Pulse", "CZstd"],
             path: "Tests/PulseTests",
             // Captured provider replies, kept as the files they arrived as so
             // a diff against a changed schema is readable.

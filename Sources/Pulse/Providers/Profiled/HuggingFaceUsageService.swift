@@ -23,11 +23,11 @@ extension ProviderProfile {
     static let huggingFace = ProviderProfile(
         displayName: "Hugging Face",
         iconResource: "huggingface",
+        brandColour: 0xFFD21E,
         credential: .apiKey(optional: true),
         accessDescription: { .localized("Uses a token entered in Settings, or reads the one hf auth login saved in ~/.cache/huggingface. No Keychain prompt.") },
         keySubtitle: { .localized("From huggingface.co/settings/tokens. Stored encrypted on this Mac.") },
         spendingIsWatchedLocally: false,
-        brandColor: 0xFFD21E,
         setupSlug: "hugging-face",
         discoveryPaths: [".cache/huggingface/token"],
         fetch: { await HuggingFaceUsageService.fetch($0) }
@@ -45,12 +45,12 @@ enum HuggingFaceUsageService {
         // The pasted token first: it is the one somebody chose on purpose.
         let token: String
         let refused: ProviderUsage.Unavailability
-        if let pasted = context.trimmedCredential {
+        if let pasted = context.pastedForRoute {
             (token, refused) = (pasted, .apiKeyRefused)
-        } else if let saved = savedToken(home: home) {
+        } else if context.allowsSavedLogin, let saved = savedToken(home: home) {
             (token, refused) = (saved, .localLoginExpired)
         } else {
-            return context.unavailable(.apiKeyMissing)
+            return context.unavailable(context.missingCredential)
         }
 
         switch await ProfileHTTP.data(for: ProfileHTTP.bearer(endpoint, token: token), refused: refused, session: session) {
@@ -74,8 +74,6 @@ enum HuggingFaceUsageService {
         }
         return token.isEmpty ? nil : token
     }
-
-    // MARK: - Reading the reply
 
     static func reading(from data: Data, context: ProfileContext, now: Date = Date()) -> ProviderUsage {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]

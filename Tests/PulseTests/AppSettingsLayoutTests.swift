@@ -56,6 +56,7 @@ struct AppSettingsLayoutTests {
         ("hidesFromScreenCapture", { $0.hidesFromScreenCapture = true }),
         ("followsActiveDisplay", { $0.followsActiveDisplay = true }),
         ("snapsToEdges", { $0.snapsToEdges = false }),
+        ("liquidDocking", { $0.liquidDocking = true }),
         ("showsSecondRing", { $0.showsSecondRing = true })
     ]
 
@@ -108,6 +109,7 @@ struct AppSettingsLayoutTests {
             ("refreshInterval", { $0.refreshInterval = .fiveMinutes }),
             ("qoderSite", { $0.qoderSite = .china }),
             ("stepFunSite", { $0.stepFunSite = .international }),
+            ("profileSites", { $0.profileSites = ["helmcode": "nanBuilders"] }),
             ("deepSeekBasis", { $0.deepSeekBasis = .budget }),
             ("serverAddresses", { $0.setServerAddress("https://example.test", for: AccountKey(.sub2api)) }),
             ("balanceBases", { $0.setBalanceBasis(.budget, for: AccountKey(.newAPI)) }),
@@ -137,7 +139,6 @@ struct AppSettingsLayoutTests {
         settings.dockShowsAlertColor = false
         settings.animatesRingActivity = false
         settings.setRingTint(nil, for: AccountKey(.codex))
-        settings.setShowsBotMark(true, for: AccountKey(.codex))
         settings.spendSpan = .month
         settings.readsTokenSpend = true
         settings.alertThreshold = .ninety

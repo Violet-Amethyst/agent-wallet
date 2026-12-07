@@ -6,12 +6,17 @@ struct NotificationsPane: View {
     let settings: AppSettings
     let alerts: UsageAlerts
 
+    /// What the last test came to, said in the row until the pane closes.
+    @State private var testOutcome: UsageAlerts.TestOutcome?
+    @State private var isSendingTest = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             SettingsGroup {
                 SettingsRow(
                     String.localized("Warn at"),
-                    subtitle: alertsSubtitle
+                    subtitle: alertsSubtitle,
+                    symbol: "exclamationmark.triangle"
                 ) {
                     Picker("", selection: Binding(
                         get: { settings.alertThreshold },
@@ -37,7 +42,8 @@ struct NotificationsPane: View {
 
                 SettingsRow(
                     String.localized("When a limit comes back"),
-                    subtitle: String.localized("Only for one you were warned about.")
+                    subtitle: String.localized("Only for one you were warned about."),
+                    symbol: "checkmark.circle"
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.alertsOnReset },
@@ -61,7 +67,8 @@ struct NotificationsPane: View {
 
                 SettingsRow(
                     String.localized("When a reading stops arriving"),
-                    subtitle: String.localized("After several failed checks in a row, once per outage.")
+                    subtitle: String.localized("After several failed checks in a row, once per outage."),
+                    symbol: "wifi.exclamationmark"
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.alertsOnFailure },
@@ -82,8 +89,57 @@ struct NotificationsPane: View {
                 SettingsRowDivider()
 
                 SettingsRow(
+                    String.localized("Before a weekly limit resets"),
+                    subtitle: String.localized("1 day and 1 hour before, if some of it is left. Codex only for now."),
+                    symbol: "hourglass"
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { settings.alertsBeforeWeeklyReset },
+                        set: {
+                            settings.alertsBeforeWeeklyReset = $0
+                            // The readings already in hand; nothing is fetched.
+                            Task {
+                                _ = await alerts.requestAuthorizationIfNeeded()
+                                alerts.considerReminders()
+                            }
+                        }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!UsageAlerts.isSupported)
+                }
+
+                SettingsRowDivider()
+
+                SettingsRow(
+                    String.localized("Before a limit reset credit expires"),
+                    subtitle: String.localized("Codex: 1 day and 1 hour before each one expires. While this is on, Pulse reads them on every Codex refresh."),
+                    symbol: "arrow.counterclockwise.circle"
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { settings.alertsBeforeCreditExpiry },
+                        set: {
+                            settings.alertsBeforeCreditExpiry = $0
+                            // The credits are read for this even with the
+                            // card's row off, so the first read starts here.
+                            Task {
+                                _ = await alerts.requestAuthorizationIfNeeded()
+                                store.refreshCodexResetCredits()
+                                alerts.considerReminders()
+                            }
+                        }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .disabled(!UsageAlerts.isSupported)
+                }
+
+                SettingsRowDivider()
+
+                SettingsRow(
                     String.localized("When a service is down"),
-                    subtitle: String.localized("From each provider's own status page, for the providers you have switched on and only about what their accounts run on.")
+                    subtitle: String.localized("From each provider's own status page, for the providers you have switched on and only about what their accounts run on."),
+                    symbol: "exclamationmark.icloud"
                 ) {
                     Toggle("", isOn: Binding(
                         get: { settings.alertsOnOutage },
@@ -108,7 +164,8 @@ struct NotificationsPane: View {
 
                 SettingsRow(
                     String.localized("When a recap is ready"),
-                    subtitle: String.localized("Last month's recap, at the start of the month. Needs Token spend reading.")
+                    subtitle: String.localized("Last month's recap, at the start of the month. Needs Token spend reading."),
+                    symbol: "calendar"
                 ) {
                     // The request and the first check follow from the setting
                     // itself (`AppSettings.onRecapAlertChange`).
@@ -124,6 +181,36 @@ struct NotificationsPane: View {
                     .disabled(!UsageAlerts.isSupported || (!settings.readsTokenSpend && !settings.alertsOnRecap))
                 }
             }
+
+            SettingsGroup {
+                SettingsRow(
+                    String.localized("Test notification"),
+                    subtitle: testSubtitle,
+                    symbol: "bell"
+                ) {
+                    Button(String.localized("Send")) {
+                        isSendingTest = true
+                        Task {
+                            testOutcome = await alerts.sendTest()
+                            isSendingTest = false
+                        }
+                    }
+                    .disabled(!UsageAlerts.isSupported || isSendingTest)
+                }
+            }
+        }
+    }
+
+    /// What the test row says: what the button does, or what came of it when
+    /// that is not a banner on screen.
+    private var testSubtitle: String {
+        guard UsageAlerts.isSupported else { return .localized("Notifications need the bundled app.") }
+        switch testOutcome {
+        case .denied: return .localized("Turned off for Pulse in System Settings › Notifications.")
+        case .undecided: return .localized("Pulse has not been allowed to post notifications yet. Press Send again to be asked.")
+        case .sent: return .localized("Sent. If nothing appeared, check Focus and System Settings › Notifications.")
+        case .unsupported: return .localized("Notifications need the bundled app.")
+        case nil: return .localized("Sends one now, so you can see that notifications reach you.")
         }
     }
 

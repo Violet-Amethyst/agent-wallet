@@ -29,14 +29,14 @@ struct UsageBar: View {
             switch style {
             case .continuous:
                 ZStack(alignment: .leading) {
-                    Capsule().fill(track)
-                    Capsule().fill(accent).frame(width: proxy.size.width * clamped)
+                    Capsule(style: .continuous).fill(track)
+                    Capsule(style: .continuous).fill(accent).frame(width: proxy.size.width * clamped)
                 }
             case .segmented:
                 let ticks = Self.ticks(width: proxy.size.width, fraction: clamped, scale: scale)
                 HStack(spacing: Self.tickGap * scale) {
                     ForEach(0..<ticks.count, id: \.self) { index in
-                        Capsule()
+                        Capsule(style: .continuous)
                             .fill(index < ticks.lit ? accent : track)
                             .frame(width: Self.tickWidth * scale)
                     }
@@ -46,7 +46,6 @@ struct UsageBar: View {
         }
     }
 
-    /// How many ticks fit in `width`, and how many of them `fraction` lights.
     nonisolated static func ticks(width: CGFloat, fraction: Double, scale: CGFloat = 1) -> (count: Int, lit: Int) {
         let step = (tickWidth + tickGap) * scale
         let count = max(Int(((width + tickGap * scale) / step).rounded(.down)), 1)

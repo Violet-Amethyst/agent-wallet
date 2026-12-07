@@ -12,8 +12,6 @@ import Testing
 /// back — never a parent directory.
 @Suite("Database log readers")
 struct DatabaseLogReadersTests {
-    // MARK: - Fixtures
-
     private static func temporary(_ name: String) throws -> URL {
         let root = URL.temporaryDirectory.appending(
             path: "PulseDatabaseLogReaders-\(name)-\(UUID().uuidString)"
@@ -58,8 +56,6 @@ struct DatabaseLogReadersTests {
         return calendar
     }
 
-    // MARK: - Catalogue
-
     @Test("The catalogue is exactly the ten clients this family answers for")
     func catalogue() {
         #expect(
@@ -73,8 +69,6 @@ struct DatabaseLogReadersTests {
         #expect(DatabaseLogReaders.inputs(client: "nope", home: nowhere, environment: [:]).isEmpty)
         #expect(DatabaseLogReaders.records(client: "nope", roots: [nowhere]).isEmpty)
     }
-
-    // MARK: - Hermes
 
     @Test("Hermes reads a per-model sum once and never re-emits that session's total")
     func hermesPerModelAndSessionTotals() throws {
@@ -224,8 +218,6 @@ struct DatabaseLogReadersTests {
         #expect(records.allSatisfy({ $0.isAggregate }))
     }
 
-    // MARK: - Goose
-
     @Test("Goose prefers the accumulated columns and keeps the total remainder unclassified")
     func gooseAccumulatedAndUnclassified() throws {
         let home = try Self.temporary("goose")
@@ -300,8 +292,6 @@ struct DatabaseLogReadersTests {
         #expect(day.modelUnclassifiedTokens["priced"] == 450)
     }
 
-    // MARK: - Zed
-
     @Test("Zed sums request entries, falls back to the cumulative one, and filters by provider")
     func zedThreads() throws {
         let home = try Self.temporary("zed")
@@ -358,7 +348,7 @@ struct DatabaseLogReadersTests {
         #expect(z2.tally == TokenTally(input: 5, output: 6))
     }
 
-    @Test("Zed reads a zstd thread through the system decoder, or reports the limitation")
+    @Test("Zed reads a zstd thread through the bundled decoder")
     func zedZstd() throws {
         let home = try Self.temporary("zed-zstd")
         defer { try? FileManager.default.removeItem(at: home) }
@@ -387,19 +377,12 @@ struct DatabaseLogReadersTests {
         let records = DatabaseLogReaders.records(client: "zed", roots: roots)
         let json = try #require(records.first { $0.sessionID == "zjson" })
 
-        if let limitation = DSHZstdDecoder.limitation {
-            // No decoder on this Mac: the compressed thread yields nothing and
-            // the limitation is reported rather than read as a zero.
-            #expect(!records.contains { $0.sessionID == "zzstd" })
-            #expect(DatabaseLogReaders.notes(client: "zed", roots: roots) == [limitation])
-        } else {
-            let zstd = try #require(records.first { $0.sessionID == "zzstd" })
-            #expect(zstd.tally == json.tally)
-            #expect(zstd.timestamp == json.timestamp)
-            #expect(zstd.project == json.project)
-            #expect(zstd.deduplicationID == "zed:zzstd")
-            #expect(DatabaseLogReaders.notes(client: "zed", roots: roots).isEmpty)
-        }
+        let zstd = try #require(records.first { $0.sessionID == "zzstd" })
+        #expect(zstd.tally == json.tally)
+        #expect(zstd.timestamp == json.timestamp)
+        #expect(zstd.project == json.project)
+        #expect(zstd.deduplicationID == "zed:zzstd")
+        #expect(DatabaseLogReaders.notes(client: "zed", roots: roots).isEmpty)
     }
 
     @Test("Zed notes name an unreadable compressed thread and stay quiet for plain JSON")
@@ -427,7 +410,7 @@ struct DatabaseLogReadersTests {
 
         // A compressed row recognized by magic but corrupt: the readable JSON
         // thread still yields its record, the frame yields nothing, and the
-        // failure is named. This holds whether or not the system library loads.
+        // failure is named.
         let badHome = try Self.temporary("zed-bad-zstd")
         defer { try? FileManager.default.removeItem(at: badHome) }
         let badDB = badHome.appending(path: "Library/Application Support/Zed/threads/threads.db")
@@ -447,7 +430,7 @@ struct DatabaseLogReadersTests {
 
         // The size ceiling is the same failure class; the limit is injected so
         // the test need not build a 32 MiB buffer. `tooLarge` is thrown before
-        // the library is consulted, so this holds on any Mac.
+        // any decoding.
         let oversized = Data(DSHZstdDecoder.magic) + Data(repeating: 0, count: 8)
         let overLimit: Bool
         if case .unreadableZstd = ZedReader.payload(
@@ -459,8 +442,6 @@ struct DatabaseLogReadersTests {
         }
         #expect(overLimit)
     }
-
-    // MARK: - Kiro
 
     @Test("Kiro counts only explicit counters; an estimated turn produces no record")
     func kiroOnlyRealCounters() throws {
@@ -503,8 +484,6 @@ struct DatabaseLogReadersTests {
         #expect(!record.isPartial)
     }
 
-    // MARK: - Crush
-
     @Test("Crush declares its registry and project databases but reports no token records")
     func crushIsInputsOnly() throws {
         let home = try Self.temporary("crush")
@@ -522,8 +501,6 @@ struct DatabaseLogReadersTests {
         // Cost-only: no token count exists, so there is no record to invent.
         #expect(DatabaseLogReaders.records(client: "crush", roots: roots).isEmpty)
     }
-
-    // MARK: - Unsloth
 
     @Test("Unsloth normalizes both measured tables so their buckets add to the total")
     func unslothNormalization() throws {
@@ -561,8 +538,6 @@ struct DatabaseLogReadersTests {
         #expect(api.title == "/v1/chat")
         #expect(api.deduplicationID == "unsloth:api:e1")
     }
-
-    // MARK: - Antigravity CLI
 
     @Test("The protobuf wire decoder refuses malformed input and keeps unknown fields")
     func wireDecoderBoundaries() {
@@ -752,8 +727,6 @@ struct DatabaseLogReadersTests {
         #expect(record.isAggregate)
     }
 
-    // MARK: - MiMo Code
-
     @Test("MiMo Code folds one embedded message across channel databases")
     func micodeUnionAndDedup() throws {
         let home = try Self.temporary("micode")
@@ -805,8 +778,6 @@ struct DatabaseLogReadersTests {
         )
         #expect(model.tokens == 220)
     }
-
-    // MARK: - Devin Desktop
 
     @Test("Devin Desktop aggregates ACP usage and reads legacy events individually")
     func devinDesktopShapes() throws {
@@ -881,8 +852,6 @@ struct DatabaseLogReadersTests {
         #expect(record.tally == TokenTally(input: 50, output: 3))
     }
 
-    // MARK: - Through the production chain
-
     @Test("A reader's records reach SpendSummary and ModelSpendSummary with the same totals")
     func productionChain() throws {
         let home = try Self.temporary("chain")
@@ -924,8 +893,6 @@ struct DatabaseLogReadersTests {
         #expect(model.tokens == 110)
         #expect(abs((model.cost ?? -1) - 0.2) < 1e-9)
     }
-
-    // MARK: - Wire helpers
 
     private static func varintBytes(_ value: UInt64) -> [UInt8] {
         var value = value
@@ -1008,7 +975,14 @@ struct AntigravityRootsTests {
 
     @Test("The CLI reads its own folder and only its own")
     func cli() {
-        #expect(Self.roots("antigravity-cli") == ["/home/.gemini/antigravity-cli/conversations"])
+        // Its conversations, and where their titles are (fingerprinted, not
+        // read as conversations).
+        #expect(Self.roots("antigravity-cli") == [
+            "/home/.gemini/antigravity-cli/conversations",
+            "/home/.gemini/antigravity-cli/conversation_summaries.db",
+            "/home/.gemini/antigravity-cli/conversation_summaries.db-wal",
+            "/home/.gemini/antigravity-cli/annotations",
+        ])
     }
 
     @Test("The IDE reads both of its layouts, and not the CLI's")
@@ -1019,7 +993,6 @@ struct AntigravityRootsTests {
         #expect(!roots.contains("/home/.gemini/antigravity-cli/conversations"))
     }
 
-    /// The whole point of the split: nothing is read by both.
     @Test("The two clients share no root")
     func disjoint() {
         let cli = Set(Self.roots("antigravity-cli"))

@@ -8,6 +8,7 @@ extension Provider {
     var profile: ProviderProfile? {
         switch self {
         case .clinePass: .clinePass
+        case .dimAgent: .dimAgent
         case .alibabaCodingPlan: .alibabaCodingPlan
         case .alibabaTokenPlan: .alibabaTokenPlan
         case .qwenCloud: .qwenCloud
@@ -59,6 +60,13 @@ extension Provider {
         case .replicate: .replicate
         case .typeSafe: .typeSafe
         case .vercelAIGateway: .vercelAIGateway
+        case .openDesign: .openDesign
+        case .trustedRouter: .trustedRouter
+        case .siliconFlow: .siliconFlow
+        case .tripo: .tripo
+        case .workBuddy: .workBuddy
+        case .helmcode: .helmcode
+        case .siliconFlowChina: .siliconFlowChina
         default: nil
         }
     }

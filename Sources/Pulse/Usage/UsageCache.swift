@@ -55,6 +55,9 @@ actor UsageCache {
         /// An extension's figures beside its limits. Optional: entries written
         /// before this field existed have none.
         var metrics: [UsageMetric]?
+        /// The week's split by product. Optional: entries written before this
+        /// field existed have none.
+        var productShare: ProductShare?
         var origin: UsageRoute?
         /// The account and organization the provider said these figures belong
         /// to, where it said. Persisted so a failure after a relaunch still
@@ -167,10 +170,13 @@ actor UsageCache {
         // instead of asking to sign in.
         if case .unavailable(let reason) = fetched.state,
            [.apiKeyMissing, .ollamaSessionMissing, .qoderSessionMissing, .stepFunSessionMissing,
-            .xiaomiSessionMissing, .signedOut,
+            .xiaomiSessionMissing, .signedOut, .notSignedIn,
             .claudeDesktopNotSignedIn, .claudeDesktopKeyRefused, .cursorKeyRefused,
             .serverAddressMissing, .serverAddressRefused,
-            .sessionMissing, .localLoginMissing, .localAppMissing].contains(reason) {
+            .sessionMissing, .localLoginMissing, .localAppMissing,
+            // An IDE that stopped writing its quota would otherwise keep the
+            // last one it wrote on screen, stale, for good.
+            .localQuotaUnsaved].contains(reason) {
             return fetched
         }
 
@@ -245,6 +251,7 @@ actor UsageCache {
                 CreditAmountStored(amount: $0.amount, currency: $0.currency)
             },
             metrics: usage.metrics.isEmpty ? nil : usage.metrics,
+            productShare: usage.productShare,
             origin: usage.origin,
             scope: usage.sourceScope
         )
@@ -277,6 +284,7 @@ actor UsageCache {
             .init(amount: $0.amount, currency: $0.currency)
         }
         restored.metrics = stored.metrics ?? []
+        restored.productShare = stored.productShare
         restored.origin = stored.origin
         restored.sourceScope = stored.scope
         restored.isCached = true
@@ -284,8 +292,6 @@ actor UsageCache {
         // a balance with no windows being a complete answer until it expires.
         return restored.current(at: Date())
     }
-
-    // MARK: - Disk
 
     private func load() -> [String: Stored] {
         if let readings { return readings }

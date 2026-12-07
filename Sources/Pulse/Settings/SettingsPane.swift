@@ -22,6 +22,8 @@ enum SettingsPane: Hashable {
     case general
     case notifications
     case network
+    /// Features still being tuned, off until switched on.
+    case experimental
     case account(AccountKey)
     /// Every agent's spending added up — a pane whose subject is not a
     /// provider, which is why it sits outside the accounts rather than inside
@@ -38,7 +40,7 @@ enum SettingsPane: Hashable {
     /// The sidebar's fixed rows, section by section. `panel` and
     /// `application` sit above the accounts; `trailing` below them.
     static let panel: [SettingsPane] = [.appearance, .rings, .placement]
-    static let application: [SettingsPane] = [.general, .notifications, .network]
+    static let application: [SettingsPane] = [.general, .notifications, .network, .experimental]
     static let trailing: [SettingsPane] = [.integrations, .about]
 
     var title: String {
@@ -49,6 +51,7 @@ enum SettingsPane: Hashable {
         case .general: .localized("General")
         case .notifications: .localized("Notifications")
         case .network: .localized("Network and refresh")
+        case .experimental: .localized("Experimental")
         // Not "Usage history", which is what a provider's own card is called.
         // Two panes with one name is two places to look for one thing.
         case .spend: .localized("Token spend")
@@ -72,6 +75,7 @@ enum SettingsPane: Hashable {
         case .general: "slider.horizontal.3"
         case .notifications: "bell"
         case .network: "network"
+        case .experimental: "flask"
         case .spend: "chart.bar"
         case .account: "square.stack.3d.up"
         case .about: "info.circle"
@@ -91,7 +95,7 @@ enum SettingsPane: Hashable {
              .localized("Panel colour"), .localized("Liquid Glass"), .localized("Transparency"), .localized("Ring activity animation")]
         case .rings:
             [.localized("Percentages at the side"), .localized("Percentages across"), .localized("Figures beside the rings"),
-             .localized("Figure above the ring"), .localized("Show what's left"), .localized("Forecast"),
+             .localized("Figure above the ring"), .localized("Show what's left"),
              .localized("Second limit inside the ring"), .localized("Time until reset"),
              .localized("Time ring direction"), .localized("Turn red at"), .localized("Alert colour when docked")]
         case .placement:
@@ -103,6 +107,7 @@ enum SettingsPane: Hashable {
              .localized("Interface language")]
         case .notifications:
             [.localized("Warn at"), .localized("When a limit comes back"), .localized("When a reading stops arriving"),
+             .localized("Before a weekly limit resets"), .localized("Before a limit reset credit expires"),
              .localized("When a service is down"), .localized("When a recap is ready")]
         case .network:
             [.localized("Check every"), .localized("Proxy")]
@@ -110,6 +115,8 @@ enum SettingsPane: Hashable {
             [.localized("Extensions"), .localized("Look again")]
         case .topUps:
             [.localized("Top-ups"), .localized("You reported this")]
+        case .experimental:
+            [.localized("Liquid docking")]
         case .account, .spend, .about, .integrations:
             []
         }

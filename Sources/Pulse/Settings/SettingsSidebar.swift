@@ -168,7 +168,7 @@ struct SettingsSidebar: View {
         } icon: {
             switch pane {
             case .account(let account):
-                LobeIconView(provider: account.provider, resource: account.iconResource, size: 14)
+                LobeIconView(account: account, size: 14)
             default:
                 Image(systemName: pane.symbol)
             }

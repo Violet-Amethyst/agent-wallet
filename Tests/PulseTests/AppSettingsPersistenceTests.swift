@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Pulse
 
@@ -43,8 +44,10 @@ struct AppSettingsPersistenceTests {
             ("settings.hidesFromScreenCapture", \.hidesFromScreenCapture, true),
             ("settings.followsActiveDisplay", \.followsActiveDisplay, true),
             ("settings.snapsToEdges", \.snapsToEdges, false),
+            ("settings.liquidDocking", \.liquidDocking, true),
             ("settings.showsCodexResetCredits", \.showsCodexResetCredits, true),
             ("settings.qoderShowsAmounts", \.qoderShowsAmounts, true),
+            ("settings.copilotShowsAmounts", \.copilotShowsAmounts, true),
             ("settings.usesGlass", \.usesGlass, true),
             ("settings.usesLightPanel", \.usesLightPanel, true),
             ("settings.autoCollapse", \.autoCollapse, false),
@@ -64,6 +67,8 @@ struct AppSettingsPersistenceTests {
             ("settings.alertsOnFailure", \.alertsOnFailure, true),
             ("settings.alertsOnOutage", \.alertsOnOutage, true),
             ("settings.alertsOnRecap", \.alertsOnRecap, true),
+            ("settings.alertsBeforeWeeklyReset", \.alertsBeforeWeeklyReset, true),
+            ("settings.alertsBeforeCreditExpiry", \.alertsBeforeCreditExpiry, true),
             ("settings.recapHidesProjects", \.recapHidesProjects, true)
         ]
         for (key, path, value) in flips {
@@ -166,14 +171,6 @@ struct AppSettingsPersistenceTests {
         #expect(defaults.dictionary(forKey: "settings.sessionBrowsers") as? [String: String] == ["devin": "chrome"])
         settings.ringTints = ["codex": "#112233"]
         #expect(defaults.dictionary(forKey: "settings.ringTints") as? [String: String] == ["codex": "#112233"])
-        settings.botMarks = ["codex": true]
-        #expect(defaults.dictionary(forKey: "settings.botMarks") as? [String: Bool] == ["codex": true])
-        settings.botPersonas = ["codex": "sleepy"]
-        #expect(defaults.dictionary(forKey: "settings.botPersonas") as? [String: String] == ["codex": "sleepy"])
-        settings.botColours = ["codex": "#445566"]
-        #expect(defaults.dictionary(forKey: "settings.botColours") as? [String: String] == ["codex": "#445566"])
-        settings.botShapes = ["codex": "square"]
-        #expect(defaults.dictionary(forKey: "settings.botShapes") as? [String: String] == ["codex": "square"])
         settings.providerOrder = ["codex", "claudeCode"]
         #expect(defaults.stringArray(forKey: "settings.providerOrder") == ["codex", "claudeCode"])
         settings.splitAccounts = ["antigravity"]
@@ -182,6 +179,31 @@ struct AppSettingsPersistenceTests {
         #expect(defaults.stringArray(forKey: "settings.primedProviders") == ["codex"])
         settings.setShowsDetailedCard(true, for: AccountKey(.codex))
         #expect(defaults.stringArray(forKey: "settings.detailedCards") == ["codex"])
+        settings.setShowsRobot(true, for: AccountKey(.codex))
+        #expect(defaults.stringArray(forKey: "settings.robotAccounts") == ["codex"])
+        // A key of its own: the removed mark's is never read or written.
+        #expect(defaults.object(forKey: "settings.botMarks") == nil)
+        settings.setRobotColour(Color(red: 1, green: 0, blue: 0), for: AccountKey(.codex))
+        #expect(defaults.dictionary(forKey: "settings.robotColours") as? [String: String] == ["codex": "#FF0000"])
+        settings.setRobotFigure("ghost", for: AccountKey(.codex))
+        #expect(defaults.dictionary(forKey: "settings.robotFigures") as? [String: String] == ["codex": "ghost"])
+        // Back to Automatic stores nothing.
+        settings.setRobotFigure(nil, for: AccountKey(.codex))
+        #expect(defaults.dictionary(forKey: "settings.robotFigures") as? [String: String] == [:])
+        settings.setRobotMaterial(.fluffy, for: AccountKey(.codex))
+        #expect(defaults.dictionary(forKey: "settings.robotMaterials") as? [String: String] == ["codex": "fluffy"])
+        #expect(settings.robotMaterial(for: AccountKey(.codex)) == .fluffy)
+        // Flat, the default, stores nothing; a value Pulse does not know reads as Flat.
+        settings.setRobotMaterial(.flat, for: AccountKey(.codex))
+        #expect(defaults.dictionary(forKey: "settings.robotMaterials") as? [String: String] == [:])
+        settings.robotMaterials = ["codex": "velvet"]
+        #expect(settings.robotMaterial(for: AccountKey(.codex)) == .flat)
+        settings.robotMaterials = [:]
+        // The CX robot's choices and the removed mark's are never written.
+        for old in ["settings.botPersonas", "settings.botColours", "settings.botShapes",
+                    "settings.robotPersonalities", "settings.robotShapes"] {
+            #expect(defaults.object(forKey: old) == nil)
+        }
         settings.enabledAccounts = ["codex"]
         #expect(defaults.stringArray(forKey: "settings.enabledProviders") == ["codex"])
 
@@ -219,6 +241,7 @@ struct AppSettingsPersistenceTests {
         first.deepSeekCurrency = "CNY"
         first.qoderSite = .china
         first.stepFunSite = .international
+        first.profileSites = ["helmcode": "nanBuilders"]
         first.serverAddresses = ["sub2api": "https://example.test"]
         first.lowBalanceAlerts = ["deepSeek": 5]
         first.enabledAccounts = ["codex", "claudeCode"]
@@ -227,10 +250,6 @@ struct AppSettingsPersistenceTests {
         first.sources = ["codex": "endpoint"]
         first.sessionBrowsers = ["devin": "chrome"]
         first.ringTints = ["codex": "#112233"]
-        first.botMarks = ["codex": true]
-        first.botPersonas = ["codex": "sleepy"]
-        first.botShapes = ["codex": "square"]
-        first.botColours = ["codex": "#445566"]
         first.refreshInterval = .fiveMinutes
         first.autoCollapse = false
         first.panelSize = .large
@@ -268,6 +287,10 @@ struct AppSettingsPersistenceTests {
         first.balanceBases = ["newAPI": "budget"]
         first.balanceBudgets = ["newAPI": 10]
         first.detailedCards = ["codex"]
+        first.robotAccounts = ["claudeCode"]
+        first.robotColours = ["claudeCode": "#4A90E2"]
+        first.robotFigures = ["claudeCode": "rocket"]
+        first.robotMaterials = ["claudeCode": "fluffy"]
         first.primedProviders = ["codex"]
         first.primerHours = PrimerHours(start: 9, end: 17)
         first.recordPrimerRun(for: .codex, outcome: .sent, at: Date(timeIntervalSince1970: 100))
@@ -293,6 +316,7 @@ struct AppSettingsPersistenceTests {
         #expect(back.deepSeekCurrency == "CNY")
         #expect(back.qoderSite == .china)
         #expect(back.stepFunSite == .international)
+        #expect(back.profileSites == ["helmcode": "nanBuilders"])
         #expect(back.serverAddresses == ["sub2api": "https://example.test"])
         #expect(back.lowBalanceAlerts == ["deepSeek": 5])
         #expect(back.enabledAccounts == first.enabledAccounts.union([extra.id]))
@@ -302,10 +326,6 @@ struct AppSettingsPersistenceTests {
         #expect(back.sources == ["codex": "endpoint"])
         #expect(back.sessionBrowsers == ["devin": "chrome"])
         #expect(back.ringTints == ["codex": "#112233"])
-        #expect(back.botMarks == ["codex": true])
-        #expect(back.botPersonas == ["codex": "sleepy"])
-        #expect(back.botShapes == ["codex": "square"])
-        #expect(back.botColours == ["codex": "#445566"])
         #expect(back.refreshInterval == .fiveMinutes)
         #expect(back.autoCollapse == false)
         #expect(back.panelSize == .large)
@@ -343,6 +363,10 @@ struct AppSettingsPersistenceTests {
         #expect(back.balanceBases == ["newAPI": "budget"])
         #expect(back.balanceBudgets == ["newAPI": 10])
         #expect(back.detailedCards == ["codex"])
+        #expect(back.robotAccounts == ["claudeCode"])
+        #expect(back.robotColours == ["claudeCode": "#4A90E2"])
+        #expect(back.robotFigure(for: AccountKey(.claudeCode)) == "rocket")
+        #expect(back.robotMaterial(for: AccountKey(.claudeCode)) == .fluffy)
         #expect(back.primedProviders == ["codex"])
         #expect(back.primerHours == PrimerHours(start: 9, end: 17))
         #expect(back.lastPrimerRun(for: .codex)?.outcome == .sent)

@@ -1,13 +1,14 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import SwiftUI
 
-/// Sends "hi" after each reset so the next window starts then — see
+/// Sends "hi" to start the window after a reset or while idle — see
 /// `WindowPrimer`. Switching it on goes through a confirmation that says
 /// plainly this is not the provider's feature and may cost the account;
 /// the reader decides with that in front of them, not in a subtitle.
 struct WindowStarterGroup: View {
     let provider: Provider
     let settings: AppSettings
+    let alerts: UsageAlerts
 
     /// The provider whose window starter is waiting on the risk confirmation.
     @State private var confirmingStarter: Provider?
@@ -15,10 +16,11 @@ struct WindowStarterGroup: View {
     var body: some View {
         SettingsGroup(String.localized("Start windows automatically")) {
             SettingsRow(
-                String.localized("Start a new window after each reset"),
+                String.localized("Start a new window"),
                 subtitle: provider == .claudeCode
-                    ? String.localized("When the 5-hour limit resets, sends “hi” to Haiku through Claude Code, so the next window starts counting then rather than at your next message. Nothing is saved.")
-                    : String.localized("When the 5-hour or weekly limit resets, sends “hi” to the cheapest model through Codex, so the next window starts counting then rather than at your next message. Nothing is saved.")
+                    ? String.localized("When the 5-hour window isn't counting down, sends “hi” to Haiku through Claude Code. Nothing is saved. A failure is notified once and not retried until the next reset.")
+                    : String.localized("When the 5-hour or weekly window isn't counting down, sends “hi” to the cheapest model through Codex. Nothing is saved. A failure is notified once and not retried until the next reset."),
+                symbol: "play.circle"
             ) {
                 Toggle("", isOn: Binding(
                     get: { settings.primesWindows(for: provider) },
@@ -35,7 +37,8 @@ struct WindowStarterGroup: View {
 
                 SettingsRow(
                     String.localized("Only between"),
-                    subtitle: String.localized("A reset outside these hours is started when they begin. Shared by Claude Code and Codex.")
+                    subtitle: String.localized("Starts outside these hours wait until they begin. Shared by Claude Code and Codex."),
+                    symbol: "clock"
                 ) {
                     HStack(spacing: 6) {
                         hourPicker(Binding(
@@ -52,7 +55,7 @@ struct WindowStarterGroup: View {
 
                 SettingsRowDivider()
 
-                SettingsRow(String.localized("Last started")) {
+                SettingsRow(String.localized("Last started"), symbol: "clock.arrow.circlepath") {
                     Text(verbatim: Self.primerStatus(settings.lastPrimerRun(for: provider)))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
@@ -70,11 +73,17 @@ struct WindowStarterGroup: View {
         ) {
             Button(String.localized("I understand the risk, turn it on"), role: .destructive) {
                 settings.setPrimesWindows(true, for: provider)
+                Task { _ = await alerts.requestAuthorizationIfNeeded() }
                 confirmingStarter = nil
             }
             Button(String.localized("Cancel"), role: .cancel) { confirmingStarter = nil }
         } message: {
-            Text(localized: "This is not a feature of Anthropic or OpenAI. Starting usage windows automatically may be treated as getting around usage limits, and could get your account restricted or suspended. Pulse only sends one short message through the tool you are already signed in to, and is not responsible for anything that happens to your account as a result. Turn it on only if you accept that.")
+            // Names the one company whose account is at stake.
+            if provider == .claudeCode {
+                Text(localized: "This is not an Anthropic feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Claude Code and is not responsible for what happens to your account.")
+            } else {
+                Text(localized: "This is not an OpenAI feature. Starting windows automatically may be treated as getting around usage limits, and your account could be restricted or suspended. Pulse sends one short message through Codex and is not responsible for what happens to your account.")
+            }
         }
     }
 

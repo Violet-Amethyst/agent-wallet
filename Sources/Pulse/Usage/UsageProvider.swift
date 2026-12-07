@@ -36,6 +36,7 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     // Providers described by a `ProviderProfile`, each in its own file under
     // `Providers/Profiled/`. Every switch below hands them to that profile.
     case clinePass
+    case dimAgent
     case alibabaCodingPlan
     case alibabaTokenPlan
     case qwenCloud
@@ -87,7 +88,13 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     case replicate
     case typeSafe
     case vercelAIGateway
-
+    case openDesign
+    case trustedRouter
+    case siliconFlow
+    case tripo
+    case workBuddy
+    case helmcode
+    case siliconFlowChina
     /// **Not one provider: every program in the extensions folder.** Each
     /// extension is an account of this one — `AccountKey(.pulseExtension,
     /// slot: <the extension's id>)` — so the rail, the cache, the settings
@@ -151,11 +158,14 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     /// How an account is paid for, which is what Pulse sorts providers by.
     ///
     /// **Two kinds of account, and they want different things from Pulse.** A
-    /// subscription sells a plan with limits that turn over on a clock, and
-    /// its figure is a percentage the provider states. An API account is
-    /// money put in and drawn down by the call, with no allowance at all: its
-    /// figure is a balance or a spend, and its ring only exists against a
-    /// denominator Pulse watched or the reader typed.
+    /// subscription sells a plan with limits that turn over on a clock, and its
+    /// figure is a percentage the provider states. An API account is money
+    /// drawn down by the call, with no allowance: its figure is a balance or a
+    /// spend, and its ring only exists against a denominator Pulse watched or
+    /// the reader typed (see DeepSeek's).
+    ///
+    /// A provider that has both is filed under the one its buyers mostly pay
+    /// for: a plan with a balance beside it is a subscription.
     enum Billing: String, Sendable, CaseIterable {
         case subscription
         case api
@@ -265,11 +275,11 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     var supportsLocalActivity: Bool {
         guard let written = handWritten else { return false }
         return switch written {
-        case .claudeCode, .codex, .kiro, .zai, .glmCoding: true
-        case .openAI, .antigravity, .cursor, .openCodeGo, .kimiCode, .ollamaCloud,
+        case .claudeCode, .codex, .kiro, .zai, .glmCoding, .commandCode, .antigravity: true
+        case .cursor, .openCodeGo, .kimiCode, .ollamaCloud,
              .minimax, .copilot, .grok, .grokBot, .volcengine,
-             .commandCode, .deepSeek, .devin, .xiaomiMiMo,
-             .sub2api, .newAPI, .v2ex, .qoder, .stepFun, .xai, .pulseExtension: false
+             .deepSeek, .devin, .xiaomiMiMo,
+             .sub2api, .newAPI, .v2ex, .qoder, .stepFun, .openAI, .xai, .pulseExtension: false
         }
     }
 
@@ -280,55 +290,74 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
     /// from a reading, so the rail's own budget does not move when a provider
     /// answers with one group short. Three since Antigravity added a weekly
     /// allowance of its own for Gemini 4 Argon beside the Gemini and the
-    /// Claude-and-GPT ones; at two, the third group left a split account
-    /// whole. The budget an account actually reserves is the groups chosen
-    /// to show (`AppSettings.shownModelGroups`), or this.
+    /// Claude-and-GPT ones (issue #106); at two, the third group left a split
+    /// account whole. The budget an account actually reserves is the groups
+    /// chosen to show (`AppSettings.shownModelGroups`), or this.
     var modelGroupCount: Int { splitsByModelGroup ? 3 : 1 }
 
     /// Whether a spending history can be shown for this provider at all.
     ///
-    /// **Not the same question as `keepsLocalTranscripts`**, which it used to
-    /// be. Two different sources answer it: the CLIs leave session files on
-    /// this Mac, and Z.ai and Zhipu publish the account's own statistics — the
-    /// endpoint their console draws its charts from. The second is the better
-    /// data (it covers every machine) and the poorer (one token total per
-    /// model, so nothing can be priced), which is what `UsageLedger.Origin`
-    /// exists to keep straight.
+    /// **Not the same question as `keepsLocalTranscripts`.** Two sources
+    /// answer it: the CLIs leave session files on this Mac, and Z.ai and Zhipu
+    /// publish the account's own statistics, which cover every machine but
+    /// give one token total per model, so nothing can be priced
+    /// (`UsageLedger.Origin` keeps these straight).
     /// OpenCode Go joins them once its console session is kept: the console's
     /// request log is the account's own record, priced as charged. DeepSeek
     /// likewise once its console's sign-in is kept: the console's day-by-day
     /// usage, charged in the account's own currency.
     ///
     /// **Exactly where the detailed card has one** (`cardHistory`), the Token
-    /// spend agents that borrow a provider's mark included — MiniMax Code for
-    /// MiniMax, the Kimi CLI for Kimi Code. The settings pane used to ask a
-    /// narrower question of its own, so those providers' cards had a history
-    /// their panes did not.
+    /// spend agents that borrow a provider's mark included (MiniMax Code for
+    /// MiniMax, the Kimi CLI for Kimi Code).
     var providesHistory: Bool { cardHistory != nil }
 
     /// Whether the route to this provider's figures is a choice.
     ///
     /// **Every provider with more than one route offers the choice**, with
-    /// *Automatic* the default. Antigravity's are its desktop app's language
-    /// server and its `agy` CLI; Cursor has exactly one route, a login it
-    /// stored, so it is stated rather than offered.
-    /// **Not `keepsLocalTranscripts`**, which it used to be. The two happened
-    /// to agree while only the CLIs had a choice, and reading one for the other
-    /// is the kind of coincidence that breaks silently: Volcengine has two routes
-    /// and no transcripts, and would have been given a stated route it does not
-    /// have instead of the picker it needs.
+    /// *Automatic* the default: the list is `UsageSource.options(for:)`, so
+    /// the picker and the stored setting cannot disagree about it. Cursor has
+    /// exactly one route, a login it stored, so it is stated rather than
+    /// offered (`statedRoute`).
+    /// **Not `keepsLocalTranscripts`**, which it used to be: Volcengine has two
+    /// routes and no transcripts.
     var hasSourceChoice: Bool {
-        guard let written = handWritten else { return false }
-        return switch written {
-        case .claudeCode, .codex, .volcengine, .devin, .antigravity: true
-        case .openAI, .kiro, .cursor, .openCodeGo, .kimiCode, .ollamaCloud,
-             .zai, .glmCoding, .minimax, .copilot, .grok, .grokBot,
-             .commandCode, .deepSeek, .xiaomiMiMo, .sub2api, .newAPI, .v2ex, .qoder, .stepFun,
-             .xai, .pulseExtension: false
-        }
+        UsageSource.options(for: AccountKey(self)).count > 1
     }
 
-    /// The one route this provider has, named for the settings row.
+    /// What the *Read usage from* row says for a provider with one route, so
+    /// every provider's Connection group starts with the same row (2026-12-02).
+    /// Nil where there is a choice, and for extensions, whose own pane names
+    /// the program.
+    var statedRoute: (name: String, note: String)? {
+        if hasSourceChoice || self == .pulseExtension { return nil }
+        if let soleRoute { return soleRoute }
+        if self == .copilot {
+            return (String.localized("GitHub account"),
+                    String.localized("Uses the GitHub account you sign in to below."))
+        }
+        if usesServerAddress {
+            return (String.localized("API key and address"),
+                    String.localized("Asks the address you enter below, with its key."))
+        }
+        if usesSessionCookie || readsBrowserStorage {
+            return (String.localized("Browser session"),
+                    String.localized("Uses the session read from your browser below."))
+        }
+        if usesAPIKey {
+            return (String.localized("API key"), String.localized("Uses the key you enter below."))
+        }
+        return nil
+    }
+
+    /// The one route this provider has, named for the settings row that
+    /// states it rather than offering a picker. Nil where the row is never
+    /// drawn — a provider with a choice of routes, or one whose credential is
+    /// a key the user pastes.
+    ///
+    /// **Exhaustive on purpose.** A ternary in `SettingsView` once let every
+    /// provider but Cursor fall through to Antigravity's words, so Grok's pane
+    /// described a route and an app it has nothing to do with.
     var soleRoute: (name: String, note: String)? {
         guard let written = handWritten else { return profile?.soleRoute?() }
         return switch written {
@@ -338,17 +367,14 @@ enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
         case .grok:
             (String.localized("Grok's own login"),
              String.localized("Uses the login Grok's CLI already saved."))
-        case .grokBot:
-            (String.localized("Cursor's own login"),
-             String.localized("Grok Bot is billed to your Cursor account."))
         case .kiro:
             (String.localized("Kiro CLI ACP"),
              String.localized("Uses Kiro CLI's signed-in session without reading its credentials."))
-        // Either a choice of routes, or a key the user pastes: both are asked
-        // about elsewhere, so there is nothing here to state.
-        case .claudeCode, .codex, .openAI, .antigravity, .openCodeGo, .kimiCode, .ollamaCloud,
-             .zai, .glmCoding, .minimax, .copilot, .volcengine,
-             .commandCode, .deepSeek, .devin, .xiaomiMiMo, .sub2api, .newAPI, .v2ex, .qoder, .stepFun, .xai:
+        // Either a choice of routes, a key the user pastes, or a sign-in row
+        // drawn by `AccountConnectionGroup` (Copilot, Grok Bot).
+        case .claudeCode, .codex, .antigravity, .openCodeGo, .kimiCode, .ollamaCloud,
+             .zai, .glmCoding, .minimax, .copilot, .grokBot, .volcengine,
+             .commandCode, .deepSeek, .devin, .xiaomiMiMo, .sub2api, .newAPI, .v2ex, .qoder, .stepFun, .openAI, .xai:
             nil
         // Stated on its own pane, which names the program instead.
         case .pulseExtension:

@@ -130,6 +130,12 @@ struct SettingsView: View {
                         Color.clear.frame(height: 0)
                             .id("heading")
 
+                        // Above every pane, for as long as this window stays
+                        // open (`StarRequest`).
+                        if navigation.showsStarRequest {
+                            StarRequestBanner { navigation.showsStarRequest = false }
+                        }
+
                         switch pane {
                         case .appearance: AppearancePane(settings: settings)
                         case .rings: RingsPane(settings: settings)
@@ -147,9 +153,10 @@ struct SettingsView: View {
                                 settings: settings,
                                 focus: PurseEntry.slug(account.provider.displayName)
                             )
+                        case .experimental: ExperimentalPane(settings: settings)
                         case .account(let account):
                             AccountPane(
-                                account: account, store: store, settings: settings,
+                                account: account, store: store, settings: settings, alerts: alerts,
                                 navigation: navigation, history: history, flows: flows, scroll: proxy
                             )
                         case .spend:

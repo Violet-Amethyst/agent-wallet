@@ -4,11 +4,12 @@ import Foundation
 /// Actions for the credential or tool that this account actually uses.
 enum ConnectionRemedy: Equatable {
     case signIn
+    /// The same sign-in, offered where there has been none yet: JetBrains
+    /// AI's, when the IDE saved no quota and JetBrains can be asked instead.
+    case firstSignIn
     case editCredential
-    /// The server address, for a provider whose address is the reader's own.
-    /// Its own remedy rather than `editCredential`, which focuses the key
-    /// field — a button saying "Edit credential" under a message about an
-    /// address is a control pointing at the wrong row.
+    /// Not `editCredential`, which focuses the key field: "Edit credential"
+    /// under an address message points at the wrong row.
     case editAddress
     case readBrowser
     case connectStatusLine
@@ -23,6 +24,8 @@ enum ConnectionRemedy: Equatable {
             .cursorLoginExpired, .cursorSignInRequired].contains(reason) {
             return .signIn
         }
+        // The IDE kept no quota; a JetBrains account sign-in reads it online.
+        if account.provider == .jetBrainsAI, reason == .localQuotaUnsaved { return .firstSignIn }
         switch reason {
         case .loading, .awaitingResponse: return nil
         case .notConnected: return .connectStatusLine
@@ -34,9 +37,8 @@ enum ConnectionRemedy: Equatable {
         case .claudeDesktopNotSignedIn, .claudeDesktopSessionExpired: return .openApp("Claude")
         case .cursorSignInRequired, .cursorLoginExpired: return .openApp("Cursor")
         case .antigravityNotRunning, .antigravityNotAnswering: return .openApp("Antigravity")
-        // The remedy for both is the same thing: start it. A plan it has never
-        // recorded is one sign-in away, and opening the app is the step before
-        // that either way.
+        case .localAppNotRunning: return .openApp(account.provider.displayName)
+        // Both remedies are the same: start the app.
         case .devinAppMissing, .devinPlanUnread: return .openApp("Devin")
         case .notSignedIn, .signedOut: return .signIn
         case .apiKeyMissing, .apiKeyRefused, .devinOrganizationMissing: return .editCredential
@@ -52,8 +54,8 @@ enum ConnectionRemedy: Equatable {
         // Its login is the program's own, so the page that says how an
         // extension works is the nearest thing to a remedy Pulse has.
         case .extensionMissing, .extensionSignedOut: return .help
-        case .sessionMissing, .sessionExpired: return .readBrowser
-        case .localLoginMissing, .localLoginExpired, .localAppMissing, .noPlan: return .help
+        case .sessionMissing, .sessionExpired, .localAppClosed: return .readBrowser
+        case .localLoginMissing, .localLoginExpired, .localAppMissing, .localQuotaUnsaved, .noPlan: return .help
         case .codexNotInstalled, .kiroNotInstalled, .kiroVersionUnsupported,
              .volcengineCLIMissing, .antigravityCLIMissing, .antigravityCLIOutdated, .noLimitsReported,
              .grokBotNotIncluded, .zaiNoCodingPlan, .xiaomiNoCodingPlan, .qoderNoCredits,
@@ -66,6 +68,7 @@ enum ConnectionRemedy: Equatable {
     var title: String {
         switch self {
         case .signIn: .localized("Sign in again…")
+        case .firstSignIn: .localized("Sign in…")
         case .editCredential: .localized("Edit credential")
         case .editAddress: .localized("Edit address")
         case .readBrowser: .localized("Read from browser")

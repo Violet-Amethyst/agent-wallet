@@ -96,6 +96,7 @@ struct AlertMemory: Codable, Sendable, Equatable {
         /// The reading the previous pass saw, so a turnover can be spotted.
         var fraction = 0.0
         var resetsAt: Date?
+        var cycleID: String?
     }
 
     struct Account: Codable, Sendable, Equatable {
@@ -274,9 +275,7 @@ struct AlertMemory: Codable, Sendable, Equatable {
             return produced
         }
 
-        for window in reading.windows {
-            // A previously live snapshot can outlast its window between polls.
-            guard window.resetsAt.map({ $0 > now }) ?? true else { continue }
+        for window in reading.current(at: now)?.windows ?? [] {
             let seen = record.windows[window.id]
             // First sighting starts at nothing announced, so a limit that is
             // *already* past the line is said once, now.
@@ -294,7 +293,9 @@ struct AlertMemory: Codable, Sendable, Equatable {
             // figure that has been true for days.
             var memory = seen ?? Window()
 
-            if let seen {
+            if let cycle = window.cycleID, let previous = seen?.cycleID, cycle != previous {
+                memory.announced = 0
+            } else if let seen {
                 // Said only when the evidence is unambiguous — the rule, and
                 // why it is that rule, live on `UsageWindow.hasTurnedOver`.
                 // The rail's mark asks the same question of the same code.
@@ -332,6 +333,7 @@ struct AlertMemory: Codable, Sendable, Equatable {
 
             memory.fraction = window.usedFraction
             memory.resetsAt = window.resetsAt
+            if let cycle = window.cycleID { memory.cycleID = cycle }
             record.windows[window.id] = memory
         }
 
@@ -357,11 +359,12 @@ struct AlertMemory: Codable, Sendable, Equatable {
         // A top-up pack joins the balance here for the same reason: it is
         // prepaid rather than granted, its fraction moves when a pack is
         // bought, and nothing but the provider's own word may call it spent.
-        let reached = window.isExhausted
-            ? 100
-            : (window.kind == .balance || window.kind == .topUp
-                ? min(99, Int((window.usedFraction * 100).rounded(.down)))
-                : Int((window.usedFraction * 100).rounded(.down)))
+        // And so does a limit whose reader gives the provider's verdict both
+        // ways (`reportsExhaustion`): TrustedRouter's alert-only budget at
+        // 100% stops nothing. `UsageWindow.fullMeansSpent` is the one rule,
+        // and the ring reads the same one.
+        let floor = Int((window.usedFraction * 100).rounded(.down))
+        let reached = window.isExhausted ? 100 : (window.fullMeansSpent ? floor : min(99, floor))
         if reached >= 100 { return 100 }
         if let percent = threshold.percent, reached >= percent { return percent }
         return nil
@@ -442,8 +445,12 @@ struct AlertMemory: Codable, Sendable, Equatable {
              // known, and every account announcing an outage at once would
              // be a notification about a switch.
              .systemProxyOff,
-             // Nothing set up yet, for a profiled provider.
-             .sessionMissing, .localLoginMissing, .localAppMissing,
+             // Nothing set up yet, for a profiled provider; or an app it
+             // asks that is closed, like Antigravity's.
+             .sessionMissing, .localLoginMissing, .localAppMissing, .localAppClosed, .localAppNotRunning,
+             // The app's own file holds no figures: a fact about what it
+             // wrote, not about whether the service is up.
+             .localQuotaUnsaved,
              // An app that was never installed or never signed in, which is
              // the same standing as a CLI that is not there: true until
              // somebody does something, and not an outage to announce.
@@ -508,12 +515,23 @@ final class UsageAlerts {
     // Read-only outside this type so tests can verify no warning is consumed during authorization.
     private(set) var memory: AlertMemory
     private(set) var outages: OutageMemory
+    /// What has been said before a weekly reset or a credit's expiry
+    /// (`ResetReminderMemory`), in `reset-reminders.json`.
+    private(set) var reminders: ResetReminderMemory
     private var tapHandler: NotificationTapHandler?
     private var authorizationRequest: Task<Bool, Never>?
     private var outageCheck: Task<Void, Never>?
     private var outageTimer: Task<Void, Never>?
+    /// Sleeps until the next reminder stage falls due (`considerReminders`).
+    private var reminderTimer: Task<Void, Never>?
+    /// The last live reading of each account whose weekly limit is reminded
+    /// about, kept in memory only: the first refresh after launch fills it.
+    private var weeklyReadings: [String: ProviderUsage] = [:]
+    /// The last answer about Codex's reset credits, and when it came.
+    private var heldCredits = HeldResetCredits()
     private let memoryFile: URL
     private let outageFile: URL
+    private let reminderFile: URL
 
     private static var file: URL {
         PulseStorage.directory.appending(path: "alerts.json")
@@ -523,10 +541,18 @@ final class UsageAlerts {
         PulseStorage.directory.appending(path: "status-alerts.json")
     }
 
-    init(settings: AppSettings, file: URL = UsageAlerts.file, outageFile: URL = UsageAlerts.outagesFile) {
+    private static var remindersFile: URL {
+        PulseStorage.directory.appending(path: "reset-reminders.json")
+    }
+
+    init(settings: AppSettings, file: URL = UsageAlerts.file, outageFile: URL = UsageAlerts.outagesFile,
+         reminderFile: URL = UsageAlerts.remindersFile) {
         self.settings = settings
         memoryFile = file
         self.outageFile = outageFile
+        self.reminderFile = reminderFile
+        reminders = (try? Data(contentsOf: reminderFile))
+            .flatMap { try? JSONDecoder().decode(ResetReminderMemory.self, from: $0) } ?? ResetReminderMemory()
         memory = (try? Data(contentsOf: file))
             .flatMap { try? JSONDecoder().decode(AlertMemory.self, from: $0) } ?? AlertMemory()
         outages = (try? Data(contentsOf: outageFile))
@@ -559,6 +585,9 @@ final class UsageAlerts {
         // comes right after it wakes.
         outageTimer = Task { [weak self] in
             await self?.readAuthorization()
+            // Readings that arrived while the grant was unknown were held,
+            // not judged.
+            self?.considerReminders()
             while !Task.isCancelled {
                 self?.checkServices()
                 try? await Task.sleep(for: ServiceStatus.checkInterval)
@@ -588,6 +617,50 @@ final class UsageAlerts {
                 .requestAuthorization(options: [.alert, .sound])) ?? false
             await self.readAuthorization()
             return granted
+        }
+    }
+
+    /// What sending a test notification came to.
+    enum TestOutcome: Equatable {
+        case sent
+        /// macOS will not show Pulse's notifications: refused at the prompt,
+        /// or turned off in System Settings since.
+        case denied
+        /// The permission prompt was closed without an answer; pressing
+        /// again asks again.
+        case undecided
+        /// No app bundle (`isSupported`).
+        case unsupported
+    }
+
+    /// Posts one notification now, on request, so the reader can see that
+    /// notifications reach them and how they look.
+    ///
+    /// **Asks for permission whatever is switched on**, unlike
+    /// `requestAuthorizationIfNeeded`: pressing the button is the request.
+    /// Not a usage alert and remembered nowhere — the one notification that
+    /// is about nothing Pulse saw, because the reader asked for exactly that,
+    /// and it says so.
+    func sendTest() async -> TestOutcome {
+        guard Self.isSupported else { return .unsupported }
+        let center = UNUserNotificationCenter.current()
+        if await center.notificationSettings().authorizationStatus == .notDetermined {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        }
+        await readAuthorization()
+        if authorization == .notDetermined { return .undecided }
+        guard authorization == .authorized || authorization == .provisional else { return .denied }
+
+        let content = UNMutableNotificationContent()
+        content.title = "Pulse"
+        content.body = .localized("This is a test notification. Pulse's notifications look like this.")
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: "pulse.test", content: content, trigger: nil)
+        do {
+            try await center.add(request)
+            return .sent
+        } catch {
+            return .denied
         }
     }
 
@@ -629,6 +702,10 @@ final class UsageAlerts {
     /// `UsageCache.reconciled` swapped a failure for the last good figures.
     /// The panel needs the reconciled one; the rules need both.
     func observe(_ reading: ProviderUsage, raw: ProviderUsage, as account: AccountKey) {
+        // Held whatever is switched on, in memory only, so switching a
+        // reminder on can judge the reading already in hand.
+        if holdForReminders(reading, raw: raw, as: account) { considerReminders() }
+
         // Nothing switched on means no work and, more to the point, **no
         // file**: without this the memory was written on the first pass of
         // every launch — measured — and a run of failures was counted up for a
@@ -660,6 +737,139 @@ final class UsageAlerts {
         guard Self.isSupported, !alerts.isEmpty else { return }
 
         for alert in alerts { post(alert) }
+    }
+
+    /// Keeps the last live reading of an account whose weekly limit is
+    /// reminded about (`ResetReminderRule.heldWeekly`): a failed or skipped
+    /// fetch keeps the one before, within the age limit; only an answer that
+    /// the account is signed out, or has no plan, drops it. True when the
+    /// account is one the reminder is about.
+    private func holdForReminders(_ reading: ProviderUsage, raw: ProviderUsage, as account: AccountKey) -> Bool {
+        guard ResetReminderRule.weeklyProviders.contains(account.provider) else { return false }
+        weeklyReadings[account.id] = ResetReminderRule.heldWeekly(weeklyReadings[account.id], after: reading, raw: raw)
+        return true
+    }
+
+    /// Codex's reset credits as `UsageStore.refreshCodexResetCredits` last
+    /// read them. Nil — no answer, or no reset-credit block — keeps the
+    /// previous answer, within the same age limit.
+    func observeResetCredits(_ credits: [CodexResetCredit]?, for account: AccountKey, at readAt: Date = Date()) {
+        heldCredits.reminder(isOn: settings.alertsBeforeCreditExpiry, at: readAt)
+        heldCredits.record(credits, for: account, at: readAt)
+        considerReminders()
+    }
+
+    /// Says what is due before a weekly reset or a credit's expiry, and sets
+    /// the clock for the next stage.
+    ///
+    /// **Its own clock, not the refresh pass.** Refreshes come every 2 to 30
+    /// minutes, so a reminder that waited for one could be half an hour late
+    /// for a 1-hour mark. A sleeping task wakes at the mark and judges the
+    /// reading in hand; every reading and switch change recomputes it. A
+    /// scheduled `UNNotificationRequest` was the alternative and is not used:
+    /// macOS delivers a missed one after the Mac wakes, past a reset it was
+    /// written for, with figures read before it slept.
+    func considerReminders(now: Date = Date()) {
+        reminderTimer?.cancel()
+        reminderTimer = nil
+        let weekly = settings.alertsBeforeWeeklyReset
+        let credits = settings.alertsBeforeCreditExpiry
+        heldCredits.reminder(isOn: credits, at: now)
+        guard weekly || credits, authorizationRequest == nil,
+              !Self.isSupported || authorization != .notDetermined else { return }
+
+        let shown = Set(settings.shownAccounts.map(\.id))
+        var deadlines: [ResetDeadline] = []
+        if weekly {
+            deadlines += weeklyReadings
+                .filter { shown.contains($0.key) }
+                .compactMap { ResetReminderRule.weeklyDeadline(in: $0.value, now: now) }
+        }
+        if credits { deadlines += heldCredits.deadlines(shown: shown, now: now) }
+        deadlines.sort { $0.key < $1.key }
+
+        let before = reminders
+        let due = reminders.reminders(for: deadlines, now: now)
+        if reminders != before { Self.persist(reminders, to: reminderFile) }
+        // Remembered whether or not anything can be posted, as the limits are.
+        if Self.isSupported { post(due, now: now) }
+
+        guard let next = reminders.nextCheck(for: deadlines, now: now) else { return }
+        // A second past the mark, so the check lands on the right side of it.
+        let delay = next.timeIntervalSince(now) + 1
+        reminderTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.considerReminders()
+        }
+    }
+
+    /// One notification per weekly limit, and one per account for the credits
+    /// due at once.
+    private func post(_ due: [ResetReminder], now: Date) {
+        var credits: [AccountKey: [Date]] = [:]
+        for reminder in due {
+            let deadline = reminder.deadline
+            switch deadline.subject {
+            case .weeklyReset(let window):
+                let content = UNMutableNotificationContent()
+                content.title = settings.label(for: deadline.account)
+                content.subtitle = window.name
+                content.body = Self.weeklyReminderBody(window: window, at: deadline.at, now: now)
+                content.sound = .default
+                add(UNNotificationRequest(
+                    identifier: "reset-reminder|\(deadline.account.id)|\(window.id)", content: content, trigger: nil
+                ))
+            case .creditExpiry:
+                credits[deadline.account, default: []].append(deadline.at)
+            }
+        }
+        for (account, expiries) in credits {
+            guard let soonest = expiries.min() else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = settings.label(for: account)
+            content.subtitle = .localized("Limit reset credits")
+            content.body = Self.creditReminderBody(count: expiries.count, soonest: soonest, now: now)
+            content.sound = .default
+            add(UNNotificationRequest(identifier: "credit-expiry|\(account.id)", content: content, trigger: nil))
+        }
+    }
+
+    private func add(_ request: UNNotificationRequest) {
+        Task { try? await UNUserNotificationCenter.current().add(request) }
+    }
+
+    /// "35% left. Resets in 1 hour, at 14:05." What is left whichever way the
+    /// panel counts: what is left is the point. Static for the tests.
+    nonisolated static func weeklyReminderBody(window: UsageWindow, at resets: Date, now: Date) -> String {
+        .localized("\(window.percentText(remaining: true)) left. Resets in \(timeLeft(resets.timeIntervalSince(now))), at \(clockText(resets)).")
+    }
+
+    nonisolated static func creditReminderBody(count: Int, soonest: Date, now: Date) -> String {
+        let left = timeLeft(soonest.timeIntervalSince(now))
+        return count == 1
+            ? .localized("One expires in \(left), at \(clockText(soonest)).")
+            : .localized("\("\(count)") are about to expire, the first in \(left), at \(clockText(soonest)).")
+    }
+
+    /// "1 day", "1 hour", "25 minutes": whole hours from 55 minutes up, so a
+    /// mark checked a few seconds late still reads as the mark.
+    nonisolated static func timeLeft(_ seconds: TimeInterval) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.maximumUnitCount = 1
+        formatter.calendar = {
+            var calendar = Calendar.current
+            calendar.locale = LocalizationSource.locale
+            return calendar
+        }()
+        let minutes = max((seconds / 60).rounded(), 1)
+        if minutes >= 55 {
+            formatter.allowedUnits = [.day, .hour]
+            return formatter.string(from: max((minutes / 60).rounded(), 1) * 3_600) ?? ""
+        }
+        formatter.allowedUnits = [.minute]
+        return formatter.string(from: minutes * 60) ?? ""
     }
 
     /// Asks the status pages of the providers in use whether their service is
@@ -748,6 +958,40 @@ final class UsageAlerts {
         return formatter.string(from: items) ?? items.joined(separator: ", ")
     }
 
+    static func windowStarterFailure(for provider: Provider, outcome: WindowStarter.Outcome, title: String) -> UNNotificationRequest? {
+        let body: String
+        switch outcome {
+        case .sent: return nil
+        case .timedOut:
+            body = .localized("The tool didn't answer in time. No retry until the next reset.")
+        case .failed:
+            body = .localized("The message didn't go through; check that the tool is signed in. No retry until the next reset.")
+        case .toolMissing:
+            body = .localized("The command-line tool wasn't found. No retry until the next reset.")
+        }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.subtitle = .localized("Couldn't start the window")
+        content.body = body
+        content.sound = .default
+        return UNNotificationRequest(identifier: "window-starter-\(provider.rawValue)", content: content, trigger: nil)
+    }
+
+    /// The attempt is already recorded in Settings. A pending permission
+    /// prompt may finish after a missing tool has already returned.
+    func postWindowStarterFailure(for provider: Provider, outcome: WindowStarter.Outcome) {
+        guard Self.isSupported, settings.primesWindows(for: provider),
+              let request = Self.windowStarterFailure(for: provider, outcome: outcome, title: settings.label(for: AccountKey(provider)))
+        else { return }
+        Task {
+            if let authorizationRequest {
+                guard await authorizationRequest.value else { return }
+            }
+            guard settings.primesWindows(for: provider) else { return }
+            try? await UNUserNotificationCenter.current().add(request)
+        }
+    }
+
     private func post(_ alert: UsageAlert) {
         let content = UNMutableNotificationContent()
         content.title = settings.label(for: alert.account)
@@ -812,13 +1056,17 @@ final class UsageAlerts {
     /// length nobody reported.
     private static func resetSentence(_ window: UsageWindow?) -> String {
         guard let resets = window?.resetsAt else { return "" }
+        return String.localized("Resets \(clockText(resets))")
+    }
 
+    /// The time alone today, the date and time otherwise.
+    nonisolated private static func clockText(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = LocalizationSource.locale
         formatter.setLocalizedDateFormatFromTemplate(
-            Calendar.current.isDateInToday(resets) ? "jmm" : "MMMdjmm"
+            Calendar.current.isDateInToday(date) ? "jmm" : "MMMdjmm"
         )
-        return String.localized("Resets \(formatter.string(from: resets))")
+        return formatter.string(from: date)
     }
 
     /// Two sentences, with a space only where one is wanted. A Chinese full

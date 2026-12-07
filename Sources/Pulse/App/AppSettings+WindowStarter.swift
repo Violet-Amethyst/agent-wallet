@@ -1,18 +1,20 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
 import Foundation
 
-// The window starter (`WindowPrimer`, `WindowStarter`): which providers it acts
-// for, when, and what it last did. It is the one thing in Pulse that sends
-// anything on the reader's behalf, so everything here is **off or empty by
-// default** and is switched on only through Settings' confirmation. None of it
-// goes through `onChange` — `WindowPrimer` observes these itself.
+// The window starter (`WindowPrimer`, `WindowStarter`) is the one thing in
+// Pulse that sends anything on the reader's behalf, so everything here is
+// **off or empty by default** and is switched on only through Settings' risk
+// confirmation. None of it goes through `onChange`: `WindowPrimer` observes
+// these itself.
 
 extension AppSettings.Key {
     static let primedProviders = "settings.primedProviders"
     static let primerStart = "settings.primerStart"
     static let primerEnd = "settings.primerEnd"
+    static let primerResets = "settings.primerResets"
     static let primerRunTimes = "settings.primerRunTimes"
     static let primerRunOutcomes = "settings.primerRunOutcomes"
+    static let primerArmedAt = "settings.primerArmedAt"
 }
 
 extension AppSettings {
@@ -32,7 +34,29 @@ extension AppSettings {
     }
 
     func setPrimesWindows(_ on: Bool, for provider: Provider) {
-        if on { primedProviders.insert(provider.rawValue) } else { primedProviders.remove(provider.rawValue) }
+        guard on else {
+            primedProviders.remove(provider.rawValue)
+            return
+        }
+        // Noted before the insert, which `WindowPrimer` observes.
+        if !primesWindows(for: provider) {
+            var armed = defaults.dictionary(forKey: Key.primerArmedAt) as? [String: Double] ?? [:]
+            armed[provider.rawValue] = Date().timeIntervalSince1970
+            defaults.set(armed, forKey: Key.primerArmedAt)
+        }
+        primedProviders.insert(provider.rawValue)
+    }
+
+    /// The attempt that still decides whether an idle window may be started.
+    ///
+    /// One from before the switch was last turned on does not: turning it back
+    /// on is the reader asking for a fresh try. Otherwise a failed attempt could
+    /// only be cleared by a reset Pulse saw coming. "Last started" still shows it.
+    func governingPrimerRun(for provider: Provider) -> (date: Date, outcome: WindowStarter.Outcome)? {
+        guard let last = lastPrimerRun(for: provider) else { return nil }
+        let armed = (defaults.dictionary(forKey: Key.primerArmedAt) as? [String: Double])?[provider.rawValue]
+        if let armed, last.date.timeIntervalSince1970 < armed { return nil }
+        return last
     }
 
     func lastPrimerRun(for provider: Provider) -> (date: Date, outcome: WindowStarter.Outcome)? {
@@ -47,6 +71,18 @@ extension AppSettings {
         primerRunOutcomes[provider.rawValue] = outcome.rawValue
         defaults.set(primerRunTimes, forKey: Key.primerRunTimes)
         defaults.set(primerRunOutcomes, forKey: Key.primerRunOutcomes)
+    }
+
+    /// Only the provider, limit row and dates survive a relaunch.
+    var rememberedPrimerResets: [String: WindowPrimer.Reset] {
+        get {
+            guard let data = defaults.data(forKey: Key.primerResets) else { return [:] }
+            return (try? JSONDecoder().decode([String: WindowPrimer.Reset].self, from: data)) ?? [:]
+        }
+        set {
+            guard let data = try? JSONEncoder().encode(newValue) else { return }
+            defaults.set(data, forKey: Key.primerResets)
+        }
     }
 
     /// The settings `init` has no parameter for.

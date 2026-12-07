@@ -1,5 +1,5 @@
 // Copyright (c) 2026 qunqin24. Licensed under the Apache License, Version 2.0.
-import Foundation
+import SwiftUI
 
 // The floating panel: whether it is shown, where it may go, how big it is, and
 // everything about the rail that changes its length or thickness.
@@ -23,6 +23,7 @@ extension AppSettings.Key {
     static let hidesFromScreenCapture = "settings.hidesFromScreenCapture"
     static let followsActiveDisplay = "settings.followsActiveDisplay"
     static let snapsToEdges = "settings.snapsToEdges"
+    static let liquidDocking = "settings.liquidDocking"
     static let panelSize = "settings.panelSize"
     static let railSpacing = "settings.railSpacing"
     static let topRailShowsPercentages = "settings.topRailShowsPercentages"
@@ -34,6 +35,7 @@ extension AppSettings.Key {
     static let showsForecast = "settings.showsForecast"
     static let usageBarStyle = "settings.usageBarStyle"
     static let detailedCards = "settings.detailedCards"
+    static let cardParts = "settings.cardParts"
     static let usesGlass = "settings.usesGlass"
     static let glassTransparency = "settings.glassTransparency"
     static let usesLightPanel = "settings.usesLightPanel"
@@ -41,6 +43,14 @@ extension AppSettings.Key {
     static let autoCollapse = "settings.autoCollapse"
     static let splitAccounts = "settings.splitAccounts"
     static let shownModelGroups = "settings.shownModelGroups"
+    /// New with the CX ArtLab robot, and kept for Open Bot Avatar's figures.
+    /// The removed mark's `settings.botMarks` is left alone and read by
+    /// nothing (Docs/decisions/bot-mark-removed.md), as are the CX robot's
+    /// `settings.robotPersonalities` and `settings.robotShapes`.
+    static let robotAccounts = "settings.robotAccounts"
+    static let robotColours = "settings.robotColours"
+    static let robotFigures = "settings.robotFigures"
+    static let robotMaterials = "settings.robotMaterials"
 }
 
 extension AppSettings.Default {
@@ -49,6 +59,7 @@ extension AppSettings.Default {
     static let hidesFromScreenCapture = false
     static let followsActiveDisplay = false
     static let snapsToEdges = true
+    static let liquidDocking = false
     static let topRailShowsPercentages = false
     static let sideRailShowsPercentages = true
     static let labelAboveRing = false
@@ -93,6 +104,12 @@ extension AppSettings {
     func snapsToEdgesChanged(from old: Bool) {
         guard snapsToEdges != old else { return }
         defaults.set(snapsToEdges, forKey: Key.snapsToEdges)
+        onLayoutChange?()
+    }
+
+    func liquidDockingChanged(from old: Bool) {
+        guard liquidDocking != old else { return }
+        defaults.set(liquidDocking, forKey: Key.liquidDocking)
         onLayoutChange?()
     }
 
@@ -163,7 +180,7 @@ extension AppSettings {
 
     func showsForecastChanged(from old: Bool) {
         guard showsForecast != old else { return }
-        if drivesPanelMetrics { PanelMetrics.showForecast(showsForecast) }
+        if drivesPanelMetrics { applyCardBudget() }
         defaults.set(showsForecast, forKey: Key.showsForecast)
         onLayoutChange?()
     }
@@ -172,8 +189,85 @@ extension AppSettings {
         guard detailedCards != old else { return }
         // The app's own settings only: a test's `AppSettings` must not
         // resize the frame every other test is measuring.
-        if drivesPanelMetrics { PanelMetrics.showDetailedCard(!detailedCards.isEmpty) }
+        if drivesPanelMetrics { applyCardBudget() }
         defaults.set(detailedCards.sorted(), forKey: Key.detailedCards)
+        onLayoutChange?()
+    }
+
+    func cardPartsChanged(from old: [String: [String]]) {
+        guard cardParts != old else { return }
+        if drivesPanelMetrics { applyCardBudget() }
+        defaults.set(cardParts, forKey: Key.cardParts)
+        onLayoutChange?()
+    }
+
+    /// What this account's card shows: its own list once changed, else the
+    /// default (`defaultCardParts`). Only parts the account can show at all.
+    func cardParts(for account: AccountKey) -> Set<CardPart> {
+        let available = Set(CardPart.available(for: account))
+        if let stored = cardParts[account.id] {
+            return Set(stored.compactMap(CardPart.init(rawValue:))).intersection(available)
+        }
+        return defaultCardParts(for: account).intersection(available)
+    }
+
+    func setCardPart(_ part: CardPart, shown: Bool, for account: AccountKey) {
+        var parts = cardParts(for: account)
+        if shown { parts.insert(part) } else { parts.remove(part) }
+        // Every part written out, so the list no longer follows the old
+        // switches once somebody has made it their own.
+        cardParts[account.id] = CardPart.allCases.filter(parts.contains).map(\.rawValue)
+    }
+
+    /// An account nobody has changed: the basics, the plan and the update
+    /// time, with the rest turned on part by part (the user's call,
+    /// 2026-12-04; the whole card was the default from 2026-11-27). An account
+    /// whose **Detailed card** was switched on before the list replaced it
+    /// keeps what that switch showed. Three parts keep the switches they had,
+    /// off unless somebody turned them on: the forecast (a fourth line under
+    /// every limit), Copilot's and Qoder's amounts (some Copilot seats report
+    /// them in an undocumented unit) and Codex's reset credits (a call to its
+    /// app server on every refresh).
+    func defaultCardParts(for account: AccountKey) -> Set<CardPart> {
+        var parts = CardPart.basic
+        if showsDetailedCard(for: account) { parts.formUnion(CardPart.detailed) }
+        if showsForecast { parts.insert(.forecast) }
+        if (account.provider == .copilot && copilotShowsAmounts) || (account.provider == .qoder && qoderShowsAmounts) {
+            parts.insert(.amounts)
+        }
+        if account == AccountKey(.codex), showsCodexResetCredits { parts.insert(.resetCredits) }
+        return parts
+    }
+
+    /// The panel's frame is worked out before SwiftUI lays anything out, so
+    /// it is budgeted for the tallest card any account on the rail can show.
+    func applyCardBudget() {
+        let shown = orderedAccounts.reduce(into: Set<CardPart>()) { $0.formUnion(cardParts(for: $1)) }
+        PanelMetrics.showForecast(shown.contains(.forecast))
+        PanelMetrics.showDetailedCard(!shown.isDisjoint(with: CardPart.tall))
+    }
+
+    func robotAccountsChanged(from old: Set<String>) {
+        guard robotAccounts != old else { return }
+        defaults.set(robotAccounts.sorted(), forKey: Key.robotAccounts)
+        onLayoutChange?()
+    }
+
+    func robotColoursChanged(from old: [String: String]) {
+        guard robotColours != old else { return }
+        defaults.set(robotColours, forKey: Key.robotColours)
+        onLayoutChange?()
+    }
+
+    func robotFiguresChanged(from old: [String: String]) {
+        guard robotFigures != old else { return }
+        defaults.set(robotFigures, forKey: Key.robotFigures)
+        onLayoutChange?()
+    }
+
+    func robotMaterialsChanged(from old: [String: String]) {
+        guard robotMaterials != old else { return }
+        defaults.set(robotMaterials, forKey: Key.robotMaterials)
         onLayoutChange?()
     }
 
@@ -221,6 +315,51 @@ extension AppSettings {
 
     func setShowsDetailedCard(_ shows: Bool, for account: AccountKey) {
         if shows { detailedCards.insert(account.id) } else { detailedCards.remove(account.id) }
+    }
+
+    func showsRobot(for account: AccountKey) -> Bool {
+        robotAccounts.contains(account.id)
+    }
+
+    func setShowsRobot(_ shows: Bool, for account: AccountKey) {
+        if shows { robotAccounts.insert(account.id) } else { robotAccounts.remove(account.id) }
+    }
+
+    /// The robot's own colour, or nil for Automatic. Kept apart from the
+    /// ring's colour, which says how much is used.
+    func robotColour(for account: AccountKey) -> Color? {
+        RingTint.color(from: robotColours[account.id])
+    }
+
+    func setRobotColour(_ colour: Color?, for account: AccountKey) {
+        // As with the ring colour, a colour with no sRGB hex keeps the last
+        // one rather than falling back to Automatic; only nil clears it.
+        guard let colour else {
+            robotColours[account.id] = nil
+            return
+        }
+        guard let hex = colour.hexString else { return }
+        robotColours[account.id] = hex
+    }
+
+    /// The robot's figure, or nil for Automatic. A figure Pulse no longer
+    /// offers reads as Automatic rather than drawing nothing.
+    func robotFigure(for account: AccountKey) -> String? {
+        robotFigures[account.id].flatMap { RobotFigures.automatic.contains($0) ? $0 : nil }
+    }
+
+    func setRobotFigure(_ figure: String?, for account: AccountKey) {
+        robotFigures[account.id] = figure
+    }
+
+    /// The robot's material. A value Pulse does not know reads as Flat.
+    func robotMaterial(for account: AccountKey) -> RobotMaterial {
+        robotMaterials[account.id].flatMap(RobotMaterial.init(rawValue:)) ?? .flat
+    }
+
+    /// Flat, the default, is stored as nothing.
+    func setRobotMaterial(_ material: RobotMaterial, for account: AccountKey) {
+        robotMaterials[account.id] = material == .flat ? nil : material.rawValue
     }
 
     /// Through `onLayoutChange`: the rings change and the rail with them,
@@ -280,17 +419,14 @@ extension AppSettings {
 
     /// How many rings the rail has to have room for.
     ///
-    /// **The shown accounts, not every account.** It used to be every one, so
-    /// that switching a provider off never resized the window. That stopped
-    /// being affordable once there were dozens of providers: the transparent
-    /// window was reserving a rail for all of them, thousands of points taller
-    /// than any screen, for rings nobody had switched on. Switching one on or
-    /// off now resizes the window — from Settings, never while a card is
-    /// opening — and `settingsChanged()` re-places it on the way.
+    /// **The shown accounts, not every account.** Counting every one reserved
+    /// a rail thousands of points taller than any screen once there were dozens
+    /// of providers. Switching one on or off now resizes the window (from
+    /// Settings, never while a card is opening) and `settingsChanged()`
+    /// re-places it.
     ///
-    /// A split account is still counted for the groups it can produce rather
-    /// than the groups a reading happens to carry, so a reading never moves
-    /// the budget: only a setting does.
+    /// A split account is counted for the groups it can produce, not the groups
+    /// a reading carries, so only a setting moves the budget, never a reading.
     var railSlotCount: Int {
         railAccounts.reduce(0) { total, account in
             total + (isSplit(account) ? modelGroupBudget(for: account) : 1)
@@ -316,13 +452,17 @@ extension AppSettings {
         PanelMetrics.putFreeAcrossFiguresBeside(freeAcrossFiguresBeside)
         PanelMetrics.showWindowClock(showsWindowClock)
         PanelMetrics.useRoundEnds(usesRoundEnds)
-        PanelMetrics.showForecast(showsForecast)
         PanelMetrics.use(usageBarStyle)
-        PanelMetrics.showDetailedCard(!detailedCards.isEmpty)
+        applyCardBudget()
     }
 
     /// The settings `init` has no parameter for.
     func restorePanel(from defaults: UserDefaults) {
         detailedCards = Set(defaults.stringArray(forKey: Key.detailedCards) ?? [])
+        cardParts = defaults.dictionary(forKey: Key.cardParts) as? [String: [String]] ?? [:]
+        robotAccounts = Set(defaults.stringArray(forKey: Key.robotAccounts) ?? [])
+        robotColours = defaults.dictionary(forKey: Key.robotColours) as? [String: String] ?? [:]
+        robotFigures = defaults.dictionary(forKey: Key.robotFigures) as? [String: String] ?? [:]
+        robotMaterials = defaults.dictionary(forKey: Key.robotMaterials) as? [String: String] ?? [:]
     }
 }

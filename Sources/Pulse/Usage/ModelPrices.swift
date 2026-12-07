@@ -67,16 +67,19 @@ actor ModelPrices {
     private let cacheDirectory: URL
     private let now: @Sendable () -> Date
     private let downloadPrices: @Sendable () async -> [String: ModelPrice]?
+    private let custom: @Sendable () -> [String: CustomModelPrice]
 
     /// Isolated cache and clock/network boundaries for lifecycle tests.
     init(
         cacheDirectory: URL = PulseStorage.directory,
         now: @escaping @Sendable () -> Date = { Date() },
-        download: @escaping @Sendable () async -> [String: ModelPrice]? = { await ModelPrices.download() }
+        download: @escaping @Sendable () async -> [String: ModelPrice]? = { await ModelPrices.download() },
+        custom: @escaping @Sendable () -> [String: CustomModelPrice] = { CustomModelPrices.load() }
     ) {
         self.cacheDirectory = cacheDirectory
         self.now = now
         self.downloadPrices = download
+        self.custom = custom
     }
 
     /// Providers whose models Pulse can see usage for, **in priority order**.
@@ -115,7 +118,11 @@ actor ModelPrices {
     /// Stored **namespaced** (`vendor|id`) so a vendor's price can never be
     /// found by a lookup that did not ask for that vendor, and so adding one
     /// cannot collide with a first-party id.
-    private static let vendors = ["opencode-go", "kilo", "cline-pass"]
+    ///
+    /// `commandcode` is Command Code's own price list: it sells
+    /// `deepseek/deepseek-v4.1-flash` and DeepSeek does not list it, so
+    /// Command Code's records of it were counted and never costed.
+    private static let vendors = ["opencode-go", "kilo", "cline-pass", "commandcode"]
 
     /// Separates a vendor from a model id in the table. Not a character any
     /// models.dev id uses.
@@ -129,7 +136,14 @@ actor ModelPrices {
     private static let refreshAfter: TimeInterval = 24 * 3600
     private static let retryAfter: TimeInterval = 5 * 60
 
+    /// The table every reader prices with: the published rates, with the
+    /// user's own prices laid over them (`CustomModelPrices`).
     func prices() async -> [String: ModelPrice] {
+        CustomModelPrices.applying(custom(), to: await publishedPrices())
+    }
+
+    /// The published rates alone — what **Restore default** goes back to.
+    func publishedPrices() async -> [String: ModelPrice] {
         if let inFlight { return await inFlight.value }
 
         let at = now()
@@ -170,8 +184,6 @@ actor ModelPrices {
         return await task.value
     }
 
-    // MARK: - Network
-
     private static func download() async -> [String: ModelPrice]? {
         var request = URLRequest(url: source)
         request.timeoutInterval = 30
@@ -182,6 +194,13 @@ actor ModelPrices {
             let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return nil }
 
+        return table(from: root)
+    }
+
+    /// The kept table from models.dev's document. Split from `download` so
+    /// the rules — which providers, which vendors, which spellings — can be
+    /// pinned without the network.
+    static func table(from root: [String: Any]) -> [String: ModelPrice]? {
         var prices: [String: ModelPrice] = [:]
         for provider in providers {
             let models = (root[provider] as? [String: Any])?["models"] as? [String: Any] ?? [:]
@@ -210,15 +229,16 @@ actor ModelPrices {
         // model must not shadow that model's own rate.
         for vendor in vendors {
             let models = (root[vendor] as? [String: Any])?["models"] as? [String: Any] ?? [:]
-            for (id, model) in models {
-                guard prices[id] == nil else { continue }
+            // Exact ids first, so a vendor's own `deepseek-v4.1-flash` wins
+            // over the bare spelling of its `deepseek/deepseek-v4.1-flash`.
+            for (id, model) in models.sorted(by: { ($0.key.contains("/") ? 1 : 0, $0.key) < ($1.key.contains("/") ? 1 : 0, $1.key) }) {
                 guard
                     let cost = (model as? [String: Any])?["cost"] as? [String: Any],
                     let input = number(cost["input"]),
                     let output = number(cost["output"])
                 else { continue }
 
-                prices[vendorKey(vendor, id)] = ModelPrice(
+                let price = ModelPrice(
                     input: input,
                     output: output,
                     cacheRead: number(cost["cache_read"]),
@@ -226,6 +246,14 @@ actor ModelPrices {
                     name: (model as? [String: Any])?["name"] as? String,
                     tiers: tiers(in: cost)
                 )
+                // A vendor that names models `maker/model` is also found by
+                // the bare model, which is how a store that drops the maker
+                // records it (Command Code). Still only in the vendor's own
+                // namespace, and never for an id a first-party provider prices.
+                let bare = id.split(separator: "/").last.map(String.init)
+                for key in Set([id] + (bare.map { [$0] } ?? [])) where prices[key] == nil {
+                    if prices[vendorKey(vendor, key)] == nil { prices[vendorKey(vendor, key)] = price }
+                }
             }
         }
 
@@ -261,8 +289,6 @@ actor ModelPrices {
         (value as? Double) ?? (value as? Int).map(Double.init) ?? (value as? NSNumber)?.doubleValue
     }
 
-    // MARK: - Spelling
-
     /// The price for a model id, allowing for the fact that the agents do not
     /// all spell one the same way.
     ///
@@ -282,11 +308,31 @@ actor ModelPrices {
         })
     }
 
+    /// Where a model's default rate comes from, for the price row on its page.
+    enum DefaultSource: Equatable, Sendable {
+        /// models.dev, first-party or a plan vendor's list.
+        case modelsDev
+        /// The maker's own page (`published`).
+        case makerPage
+    }
+
+    /// A raw id's default rate and where it is from, or nil where nothing
+    /// publishes one. `table` is the published table (`publishedPrices()`).
+    static func defaultPrice(for model: String, in table: [String: ModelPrice], vendor: String? = nil)
+        -> (price: ModelPrice, source: DefaultSource)? {
+        guard let price = price(for: model, in: table, vendor: vendor) else { return nil }
+        let fromTable = resolve(for: model, vendor: vendor, exact: { table[$0] }, folded: { lowered in
+            table.first(where: { $0.key.lowercased() == lowered })?.value
+        }, includesPublished: false)
+        return (price, fromTable == nil ? .makerPage : .modelsDev)
+    }
+
     /// Shared by single lookups and the indexed, scan-local lookup. The order
     /// is significant: every first-party spelling precedes every vendor rate.
     static func resolve(
         for model: String, vendor: String?,
-        exact: (String) -> ModelPrice?, folded: (String) -> ModelPrice?
+        exact: (String) -> ModelPrice?, folded: (String) -> ModelPrice?,
+        includesPublished: Bool = true
     ) -> ModelPrice? {
         if let price = exact(model) ?? folded(model.lowercased()) { return price }
         let candidates = aliases(for: model)
@@ -296,15 +342,76 @@ actor ModelPrices {
 
         // Only now, and only for the vendor asked about: the plan the tokens
         // were bought on is the last word, never the first.
-        guard let vendor else { return nil }
-        if let price = exact(vendorKey(vendor, model)) { return price }
-        let lowered = vendorKey(vendor, model).lowercased()
-        if let price = folded(lowered) { return price }
-        for candidate in candidates {
-            if let price = exact(vendorKey(vendor, candidate)) { return price }
+        if let vendor {
+            if let price = exact(vendorKey(vendor, model)) { return price }
+            let lowered = vendorKey(vendor, model).lowercased()
+            if let price = folded(lowered) { return price }
+            for candidate in candidates {
+                if let price = exact(vendorKey(vendor, candidate)) { return price }
+            }
+        }
+
+        // Last of all, a rate published only on its maker's own page.
+        guard includesPublished else { return nil }
+        for id in [model] + candidates {
+            if let price = published[id.lowercased()] { return price }
         }
         return nil
     }
+
+    /// Rates for models whose maker publishes no machine-readable price and
+    /// that models.dev does not list at all (#105, decided 2026-11-05).
+    ///
+    /// **Consulted last**, after every models.dev spelling, first-party or
+    /// vendor, so the day models.dev lists one of these it is that rate that
+    /// counts. **Never stored**: not in the cached table and not returned by
+    /// `prices()`, so the cache and everything reading the table keep
+    /// meaning models.dev. Each is the maker's **list** rate — the same API
+    /// price estimate as everything else, not what a promotion or a plan
+    /// charged.
+    ///
+    /// **Cognition's models**, from https://docs.devin.ai/desktop/models,
+    /// checked 2026-12-02. The page's text states the list rates; its
+    /// embedded model table (`model_uid`, per-tier costs) gives the ids Devin
+    /// writes and the cache rates. That table carries this month's
+    /// introductory prices (SWE-2 and SWE-2.1 at $0.50 / $2.50, Flash free),
+    /// so the rates below are the text's list prices for when those end.
+    /// Cache writes are charged at 0 in every in-house row the table has
+    /// except Flash's, so they are 0 here; Flash's $0.125 is stated.
+    /// Ids are written out as the table spells them. The `-medium` / `-high`
+    /// / `-low` efforts reach a base id through the existing aliases;
+    /// `-xhigh`, `-max` and the Ultrafast (`-lightning`) ids are listed.
+    /// `swe-1-6-slow`, seen in a record, is not on the page and stays
+    /// unpriced, as do the routing modes (Adaptive, the Arenas).
+    static let published: [String: ModelPrice] = {
+        func price(_ input: Double, _ output: Double, read: Double, write: Double, _ name: String) -> ModelPrice {
+            ModelPrice(input: input, output: output, cacheRead: read, cacheWrite: write, name: name)
+        }
+        // List: $3 / $15 / $0.30 read, after the offer ends on 2026-12-31.
+        let swe2 = price(3, 15, read: 0.3, write: 0, "SWE-2")
+        // List: $2 / $10 / $0.20 read, after the offer ends on 2027-01-30.
+        let swe21 = price(2, 10, read: 0.2, write: 0, "SWE-2.1")
+        // Not part of the offer: $5 / $25 / $0.50 read.
+        let ultrafast = price(5, 25, read: 0.5, write: 0, "SWE-2.1 Ultrafast")
+        // After the free period ends on 2026-12-04: $0.10 / $0.50 / $0.01 read / $0.125 write.
+        let flash = price(0.1, 0.5, read: 0.01, write: 0.125, "SWE-2 Flash")
+        // No offer: $0.50 / $2.50 / $0.20 read.
+        let swe16 = price(0.5, 2.5, read: 0.2, write: 0, "SWE-1.6")
+        let swe17 = price(0.5, 2.5, read: 0.2, write: 0, "SWE-1.7")
+
+        var table: [String: ModelPrice] = [
+            "swe-2": swe2, "swe-2-max": swe2,
+            "swe-2.1": swe21, "swe-2-1-xhigh": swe21, "swe-2-1-max": swe21,
+            "swe-2-flash": flash, "swe-2-flash-max": flash,
+            "swe-1.6": swe16,
+            "swe-1.7": swe17, "swe-1-7-medium": swe17,
+            "swe-2-1-lightning": ultrafast,
+        ]
+        for effort in ["low", "medium", "high", "xhigh", "max"] {
+            table["swe-2-1-\(effort)-lightning"] = ultrafast
+        }
+        return table
+    }()
 
     /// Spellings to try for one id, most specific first.
     static func aliases(for model: String) -> [String] {
@@ -330,9 +437,11 @@ actor ModelPrices {
         // Antigravity writes `gemini-3.8-flash-n`, `-control` and `-xpe` beside
         // `gemini-3.8-flash` for the same Flash, and Google publishes one rate
         // for it (#90). `-n` was seen in a real store; the other two are as
-        // reported on the issue. Only on a Gemini id, and only these three.
+        // reported on the issue. `gemini-4-argon-trial` is Antigravity's trial
+        // of Gemini 4 Argon, seen in its own stores; the API rate is Argon's.
+        // Only on a Gemini id, and only these four.
         if model.hasPrefix("gemini-") {
-            for tag in ["-n", "-control", "-xpe"] where model.hasSuffix(tag) {
+            for tag in ["-n", "-control", "-xpe", "-trial"] where model.hasSuffix(tag) {
                 candidates.append(String(model.dropLast(tag.count)))
             }
         }
@@ -369,8 +478,6 @@ actor ModelPrices {
         }
         return out
     }
-
-    // MARK: - Cache
 
     // Internal for isolated upgrade-cache tests; no test reads the user's table.
     struct Cache: Codable, Sendable {
