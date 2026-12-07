@@ -17,6 +17,11 @@ struct XAIUsageService: Sendable {
     let budget: Double?
     let browser: BrowserCookies.Browser?
 
+    /// Optional only as a test seam. Production resolves the shared session at
+    /// request time so a proxy change cannot leave a client holding the one
+    /// that was invalidated.
+    var session: URLSession?
+
     private static let baseURL = "https://management-api.x.ai/v1/billing/teams"
 
     init(
@@ -65,6 +70,7 @@ struct XAIUsageService: Sendable {
         guard let auth = authHeader else {
             return .unavailable(.xai, reason: .xaiWebLoginRequired).recording(.endpoint)
         }
+        let redirects = Self.redirectPolicy(for: auth)
 
         guard let balanceURL = URL(string: "\(Self.baseURL)/\(effectiveTeamId)/prepaid/balance") else {
             return .unavailable(.xai, reason: .unreadableReply).recording(route)
@@ -75,12 +81,19 @@ struct XAIUsageService: Sendable {
         balanceReq.setValue(auth.value, forHTTPHeaderField: auth.name)
         balanceReq.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        guard let (data, response) = try? await NetworkSession.shared.data(for: balanceReq) else {
+        guard let (data, response) = try? await (session ?? NetworkSession.shared).data(for: balanceReq, delegate: redirects) else {
             return .unavailable(.xai, reason: .unreachable).recording(route)
         }
 
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: break
+        // The console answers a dead session by redirecting the API call at the
+        // sign-in flow. Redirects are not followed on that route, so the 3xx is
+        // what arrives, and it means the session is gone. The Bearer route does
+        // follow them, so a 3xx there is the server's own answer.
+        case .some(300..<400):
+            let reason: ProviderUsage.Unavailability = (route == .webSession) ? .xaiWebLoginRequired : .serverError
+            return .unavailable(.xai, reason: reason).recording(route)
         case 401, 403:
             let reason: ProviderUsage.Unavailability = (route == .webSession) ? .xaiWebLoginRequired : .apiKeyRefused
             return .unavailable(.xai, reason: reason).recording(route)
@@ -152,7 +165,7 @@ struct XAIUsageService: Sendable {
         req.setValue(auth.value, forHTTPHeaderField: auth.name)
         req.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        guard let (data, response) = try? await NetworkSession.shared.data(for: req),
+        guard let (data, response) = try? await (session ?? NetworkSession.shared).data(for: req, delegate: Self.redirectPolicy(for: auth)),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let reply = try? JSONDecoder().decode(InvoicePreviewReply.self, from: data),
               let core = reply.coreInvoice else {
@@ -196,13 +209,21 @@ struct XAIUsageService: Sendable {
         guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyJSON) else { return (0, []) }
         req.httpBody = bodyData
 
-        guard let (data, response) = try? await NetworkSession.shared.data(for: req),
+        guard let (data, response) = try? await (session ?? NetworkSession.shared).data(for: req, delegate: Self.redirectPolicy(for: auth)),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let reply = try? JSONDecoder().decode(UsageReply.self, from: data) else {
             return (0, [])
         }
 
         return Self.parseSpend(from: reply)
+    }
+
+    /// A session written into a `Cookie` header by hand is forwarded by
+    /// `URLSession` to whatever host a 3xx names, so the console route never
+    /// follows one. The Bearer route needs no delegate: `URLSession` drops
+    /// `Authorization` across hosts by itself.
+    private static func redirectPolicy(for auth: (name: String, value: String)) -> (any URLSessionTaskDelegate)? {
+        auth.name == "Cookie" ? NoRedirects() : nil
     }
 
     static func parseBalance(from val: String?) -> Double? {
